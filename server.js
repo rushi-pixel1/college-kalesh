@@ -10,7 +10,9 @@ const ROOT = __dirname;
 const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg','.txt':'text/plain; charset=utf-8'};
 
 const server = http.createServer((req, res) => {
-  const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
+  catch (_) { res.writeHead(400); return res.end('Bad request'); }
   if (pathname === '/ping') { res.writeHead(204); return res.end(); }
   let file = path.resolve(ROOT, '.' + pathname);
   if (!file.startsWith(ROOT + path.sep) && file !== ROOT) { res.writeHead(403); return res.end('Forbidden'); }
@@ -28,7 +30,7 @@ function roomPassword(password) { const salt=crypto.randomBytes(16); return {sal
 function roomPasswordMatches(password, record) { try { const got=passwordHash(password,Buffer.from(record.salt,'hex')); return crypto.timingSafeEqual(got,record.hash); } catch (_) { return false; } }
 const roomCode = () => Math.random().toString(36).slice(2,8).toUpperCase();
 function cleanName(v) { return String(v || 'Player').replace(/[<>]/g,'').trim().slice(0,16) || 'Player'; }
-function publicState(s) { return {id:s.id,name:s.name,x:s.x,y:s.y,z:s.z,rot:s.rot}; }
+function publicState(s) { return {id:s.id,name:s.name,x:s.x,y:s.y,z:s.z,rot:s.rot,v:s.v||''}; }
 function leave(socket) {
   const room = socket.data.room;
   if (!room) return;
@@ -83,9 +85,26 @@ io.on('connection', socket => {
     p.name = cleanName(data.name);
     p.x = Math.max(-166,Math.min(166,Number(data.x)||0));
     p.y = Math.max(0,Math.min(8,Number(data.y)||0));
-    p.z = Math.max(-64,Math.min(64,Number(data.z)||0));
+    p.z = Math.max(-64,Math.min(207,Number(data.z)||0));
+    p.v = ['Sports Car','Sedan Car','Bike','Monster Truck','Cycle'].includes(data.v) ? data.v : '';
     p.rot = Number.isFinite(Number(data.rot)) ? Number(data.rot) : 0;
     socket.to(code).emit('playerMoved',publicState(p));
+  });
+  socket.on('quickChat', data => {
+    const code = socket.data.room, i = data && data.i, now = Date.now();
+    if (!code || ![0,1,2,3].includes(i) || now - (socket.data.lastChat || 0) < 1500) return;
+    socket.data.lastChat = now;
+    socket.to(code).emit('quickChat', {id:socket.id, i});
+  });
+  socket.on('social', data => {
+    const code = socket.data.room, state = code && rooms.get(code), now = Date.now();
+    if (!state || !data || now - (socket.data.lastSocial || 0) < 1000) return;
+    const msg = {type:data.type, id:socket.id, name:socket.data.name};
+    if (data.type === 'five' && state.players.has(data.to)) socket.to(data.to).emit('social', msg);
+    else if (data.type === 'race') { state.race = true; io.to(code).emit('social', msg); }
+    else if (data.type === 'won' && state.race) { state.race = false; io.to(code).emit('social', msg); }
+    else return;
+    socket.data.lastSocial = now;
   });
   socket.on('missionComplete', data => {
     const code = socket.data.room, state = code && rooms.get(code);

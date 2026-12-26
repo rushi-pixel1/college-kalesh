@@ -33,6 +33,7 @@
  #panel p{font-size:11px;line-height:1.35;margin:7px 0}#accountLobby{padding:10px!important;margin:8px auto!important}
  #accountLobby input{padding:8px!important;font-size:14px}#accountLobby button{padding:8px 9px!important;font-size:11px}
 }
+#lobbyRoomPass{-webkit-text-security:disc}
 </style>
 <script src="/socket.io/socket.io.js" onerror="(function(){var f=document.createElement('script');f.src='https://cdn.socket.io/4.8.1/socket.io.min.js';f.onerror=function(){window.__socketClientLoadFailed=true};document.head.appendChild(f)})()"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -70,7 +71,7 @@
  <input id="playerName" maxlength="16" autocomplete="nickname" placeholder="Enter your player name" value="Campus Player" style="display:block;width:100%;margin:7px 0;padding:10px;border-radius:8px;border:1px solid #ffffff55;background:#203d55;color:white">
  <div style="border-top:1px solid #ffffff30;margin-top:9px;padding-top:9px"><b style="color:#ffdf71">🌐 PRIVATE CO-OP ROOM</b>
  <input id="lobbyRoomCode" maxlength="8" placeholder="Room ID (3–8 letters/numbers)" style="display:block;width:100%;margin:7px 0;padding:10px;border-radius:8px;border:1px solid #ffffff55;background:#203d55;color:white">
- <input id="lobbyRoomPass" type="password" maxlength="64" placeholder="Room password (4+ characters)" style="display:block;width:100%;margin:7px 0;padding:10px;border-radius:8px;border:1px solid #ffffff55;background:#203d55;color:white">
+ <input id="lobbyRoomPass" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" maxlength="64" placeholder="Room password (4+ characters)" style="display:block;width:100%;margin:7px 0;padding:10px;border-radius:8px;border:1px solid #ffffff55;background:#203d55;color:white">
  <button id="lobbyCreateRoom" type="button" style="padding:9px 12px;border:0;border-radius:8px;background:#ffda62;font-weight:900">Create room</button>
  <button id="lobbyJoinRoom" type="button" style="padding:9px 12px;border:0;border-radius:8px;background:#bfe3ff;font-weight:900">Join room</button>
  <div id="lobbyNetStatus" style="font-size:12px;color:#bfe3ff;margin-top:7px">Enter a name. For online play, connect to the host's server address.</div></div>
@@ -196,7 +197,7 @@ npcData.forEach(([name,kind,shirt,pos,required],i)=>{
 // floating labels
 function label(text,color='#fff'){const c=document.createElement('canvas');c.width=256;c.height=64;let ctx=c.getContext('2d');ctx.fillStyle='#172b3ddd';ctx.beginPath();ctx.roundRect(4,4,248,56,16);ctx.fill();ctx.fillStyle=color;ctx.font='bold 27px Arial';ctx.textAlign='center';ctx.fillText(text,128,42);let t=new THREE.CanvasTexture(c);let s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.scale.set(2.8,.7,1);return s}
 students.forEach(s=>{let l=label(s.name,s.kind==='crush'||s.kind==='attitude'?'#ff9bc7':s.kind==='rival'?'#ff8b70':s.kind==='professor'?'#ffe27a':'#b8e7ff');l.position.y=2.8;s.mesh.add(l)});
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=!paused;if(e.repeat)return;onKey(e.key.toLowerCase());if('12345'.includes(e.key))$('choices').children[e.key-1]?.click();if(e.key.toLowerCase()==='e')interact();if(e.key.toLowerCase()==='f')punch();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const keys={};addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='TEXTAREA'||(e.target.tagName==='INPUT'&&!['range','checkbox'].includes(e.target.type))))return;keys[e.key.toLowerCase()]=!paused;if(e.repeat)return;onKey(e.key.toLowerCase());if('12345'.includes(e.key))$('choices').children[e.key-1]?.click();if(e.key.toLowerCase()==='e')interact();if(e.key.toLowerCase()==='f')punch();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',()=>keys[k]=true);['pointerup','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
 let health=100,rep=0,bond=0,wins=0,mission=0,target=null,toastTimer;
 const $=id=>document.getElementById(id);
@@ -243,6 +244,8 @@ function connectNetwork(){
  netSocket.on('playerJoined',p=>{updateRemote(p);netStatus(p.name+' joined the room.')});
  netSocket.on('playerMoved',updateRemote);
  netSocket.on('playerLeft',id=>{const r=remotePlayers.get(id);if(r){scene.remove(r.mesh);remotePlayers.delete(id)}});
+ netSocket.on('quickChat',d=>{const r=d&&remotePlayers.get(d.id);if(r&&CHAT[d.i]){bubble(r.mesh,CHAT[d.i]);toast('💬 '+r.name+': '+CHAT[d.i])}});
+ netSocket.on('social',onSocial);
  netSocket.on('missionComplete',d=>{if(d&&d.id)completeTask(d.id,true)});
  netSocket.on('roomError',d=>{netStatus(d.message||'Could not join room.');$('lobbyNetStatus').textContent=d.message||'Could not join room.'});
  return netSocket;
@@ -251,14 +254,50 @@ function updateRemote(p){
  if(!p||!p.id||p.id===netSocket?.id)return;
  let r=remotePlayers.get(p.id);
  if(!r){const mesh=character(0x48b8a0,0xd99a70,0x25202a);scene.add(mesh);const tag=label(p.name||'Player','#a8ffe3');tag.position.y=3;mesh.add(tag);r={mesh,name:p.name||'Player'};remotePlayers.set(p.id,r)}
- if(Number.isFinite(p.x)&&Number.isFinite(p.z)){r.mesh.position.set(THREE.MathUtils.clamp(p.x,-166,166),Math.max(0,Math.min(8,p.y||0)),THREE.MathUtils.clamp(p.z,-64,64));}
+ if(Number.isFinite(p.x)&&Number.isFinite(p.z)){r.to=new THREE.Vector3(THREE.MathUtils.clamp(p.x,-166,166),Math.max(0,Math.min(8,p.y||0)),THREE.MathUtils.clamp(p.z,-64,207));if(r.mesh.position.distanceTo(r.to)>15)r.mesh.position.copy(r.to);}
  if(Number.isFinite(p.rot))r.mesh.rotation.y=p.rot;
+ remoteVehicle(r,p.v||'');
 }
 function sendNetworkState(dt){
  if(!netReady||!netSocket?.connected)return;
  netSendClock+=dt;if(netSendClock<.075)return;netSendClock=0;
- netSocket.emit('playerMove',{name:$('playerName').value.trim().slice(0,16)||'Player',x:player.position.x,y:player.position.y,z:player.position.z,rot:player.rotation.y});
+ netSocket.emit('playerMove',{name:$('playerName').value.trim().slice(0,16)||'Player',x:player.position.x,y:player.position.y,z:player.position.z,rot:player.rotation.y,v:riding?riding.name:''});
 }
+// quick chat: fixed lines only, so nobody can type anything rude
+const CHAT=['Kay re! 👋','Canteen la ye ☕','Maza mage ye 🏃','Bhari! 😂'];let chatAt=0;
+function sendChat(i){if(!netReady||!netSocket?.connected||Date.now()-chatAt<1500)return;chatAt=Date.now();netSocket.emit('quickChat',{i});bubble(player,CHAT[i]);toast('💬 You: '+CHAT[i])}
+const chatBox=document.createElement('div');chatBox.style.cssText='position:fixed;right:8px;top:38%;z-index:6;display:none;text-align:right';
+const chatList=document.createElement('div');chatList.style.display='none';
+const chatButton=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='display:block;margin:4px 0 0 auto;padding:9px 12px;border:0;border-radius:10px;background:#a8ffe3;font-weight:800';b.onclick=()=>{fn();b.blur()};return b};
+chatBox.appendChild(chatButton('👥 Friends',()=>chatList.style.display=chatList.style.display==='none'?'block':'none'));
+CHAT.forEach((t,i)=>chatList.appendChild(chatButton((i+6)+'. '+t,()=>{sendChat(i);chatList.style.display='none'})));
+chatBox.appendChild(chatList);document.body.appendChild(chatBox);
+setInterval(()=>chatBox.style.display=netReady?'block':'none',500);
+addEventListener('keydown',e=>{if(!e.repeat&&e.target.tagName!=='INPUT'&&'6789'.includes(e.key)&&e.key.length===1)sendChat(+e.key-6)});
+// playing with friends: see vehicles, high five, lift, race
+let liftId=null,nearFriend=null,fiveAt={};
+function remoteVehicle(r,v){if(r.v===v)return;r.v=v;if(r.ride)r.mesh.remove(r.ride);r.ride=null;
+ const d=v&&garage.find(x=>x[0]===v);if(d){r.ride=makeVehicle(d).g;r.mesh.add(r.ride)}
+ r.mesh.children.forEach(c=>{if(c!==r.ride&&!c.isSprite)c.visible=!(d&&d[6])})}
+function onSocial(d){
+ if(d.type==='five'){rep=Math.min(100,rep+2);sfx('accept');toast('🙌 '+d.name+' ne high five dila! +2 REP');updateHUD()}
+ if(d.type==='race'){sfx('start');toast('🏁 '+d.name+' cha race: canteen la pahila kon? PALA!');racing=true}
+ if(d.type==='won'){racing=false;sfx('win');toast('🏆 '+d.name+' race jinkla!')}}
+let racing=false;
+function social(type){if(!netReady)return;
+ if(type==='race')return netSocket.emit('social',{type});
+ if(type==='lift'&&liftId){liftId=null;player.position.x+=1.5;return toast('Utarlas!')}
+ if(!nearFriend)return toast('Mitra javal ja aadhi');
+ const r=remotePlayers.get(nearFriend);
+ if(type==='lift'){if(!r.v)return toast(r.name+' gaadi var nahi');dismount();liftId=nearFriend;return toast('🛵 '+r.name+' kadun lift!')}
+ if(Date.now()-(fiveAt[nearFriend]||0)<30000)return toast('Thoda vel thamb, bhava');
+ fiveAt[nearFriend]=Date.now();netSocket.emit('social',{type:'five',to:nearFriend});rep=Math.min(100,rep+2);sfx('accept');toast('🙌 High five '+r.name+'! +2 REP');updateHUD()}
+function netTick(dt){nearFriend=null;let best=6;
+ remotePlayers.forEach((r,id)=>{if(r.to)r.mesh.position.lerp(r.to,Math.min(1,dt*12));const d=r.mesh.position.distanceTo(player.position);if(d<best){best=d;nearFriend=id}});
+ if(liftId){const r=remotePlayers.get(liftId);if(!r||!r.v){liftId=null}else{const a=r.mesh.rotation.y;player.position.set(r.mesh.position.x-Math.sin(a),.5,r.mesh.position.z-Math.cos(a));player.rotation.y=a;moveVelocity.set(0,0,0)}}
+ if(racing&&inside){racing=false;netSocket.emit('social',{type:'won'})}}
+[['0. 🙌 High five','five'],['B. 🛵 Lift / utar','lift'],['N. 🏁 Canteen race','race']].forEach(([t,k])=>chatList.appendChild(chatButton(t,()=>social(k))));
+addEventListener('keydown',e=>{if(e.repeat||e.target.tagName==='INPUT')return;const k={'0':'five',b:'lift',n:'race'}[e.key.toLowerCase()];if(k)social(k)});
 function lobbyStatus(t){$('lobbyNetStatus').textContent=t}
 function roomAction(kind){
  const name=$('playerName').value.trim().replace(/[<>]/g,'').slice(0,16);
@@ -459,7 +498,7 @@ let chaiWait=0,ended=false;
 // v9: money, day, attendance, delivery, scooter, dodge, minimap, fest
 let money=50,mins=540,day=1,attendance=75,present=false,marked=false,order=null,riding=false,dodge=0,dodgeWait=0,combo=0,lastHit=-9,musicClock=0,note=0;
 const info=document.createElement('div');$('stats').appendChild(info);
-const map=document.createElement('canvas');map.width=280;map.height=136;map.style.cssText='position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#0d2b45ee;border:2px solid #ffda62;border-radius:14px;width:min(280px,46vw)';$('hud').appendChild(map);
+const map=document.createElement('canvas');map.id='minimap';map.width=280;map.height=136;map.style.cssText='position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#0d2b45ee;border:2px solid #ffda62;border-radius:14px;width:min(280px,46vw)';$('hud').appendChild(map);
 $('help').innerHTML+='<br>V – Choose / leave vehicle · T – Fast time · R – Dodge · G – Delivery (in canteen) · M – Mute';
 function hud2(){const h=Math.floor(mins/60),m=String(Math.floor(mins%60)).padStart(2,'0');info.textContent='💰 ₹'+money+' · 📅 Day '+day+' '+h+':'+m+' · 🎒 '+attendance+'% · '+phase()[0]+' · ⚡'+Math.round(stamina)}
 function onKey(k){if(cine&&k!=='m'&&k!=='p'&&k!=='escape')return;
@@ -507,7 +546,7 @@ function door(){if(cine)return;const p=player.position;
 // camera views
 const UP=new THREE.Vector3(0,1,0);let camYaw=Math.PI/2,camDist=9,view=0;player.rotation.y=-Math.PI/2;
 function setView(v){view=v;camYaw=player.rotation.y+[Math.PI,Math.PI/2,0,-Math.PI/2][v];toast(['Back view','Left side view','Front view','Right side view'][v])}
-const pad=document.createElement('div');pad.style.cssText='position:fixed;left:8px;top:42%;display:grid;grid-template-columns:repeat(2,38px);gap:4px;z-index:7;opacity:.78';
+const pad=document.createElement('div');pad.id='campad';pad.style.cssText='position:fixed;left:8px;top:42%;display:grid;grid-template-columns:repeat(2,38px);gap:4px;z-index:7;opacity:.78';
 for(const[label,down,up]of[['⟲',()=>keys.turnl=true,()=>keys.turnl=false],['⟳',()=>keys.turnr=true,()=>keys.turnr=false],['＋',()=>camDist=Math.max(5,camDist-2)],['－',()=>camDist=Math.min(19,camDist+2)],['👁',()=>setView((view+1)%4)]]){
  const b=document.createElement('button');b.textContent=label;b.style.cssText='height:36px;width:36px;border:0;border-radius:9px;background:#ffda62;font-size:15px;pointer-events:auto;touch-action:none';b.onpointerdown=down;if(up)b.onpointerup=b.onpointerleave=b.onpointercancel=up;pad.appendChild(b)}
 $('hud').appendChild(pad);
@@ -559,7 +598,8 @@ function ui(css,html){const d=document.createElement('div');d.style.cssText=css;
 function pop(t,col){const d=ui('position:absolute;left:'+(42+Math.random()*16)+'%;top:45%;font:900 24px system-ui;transition:all 1s;color:'+col);d.textContent=t;setTimeout(()=>{d.style.top='30%';d.style.opacity=0},30);setTimeout(()=>d.remove(),1100)}
 const bar=ui('position:absolute;display:none;left:50%;bottom:110px;transform:translateX(-50%);z-index:5;pointer-events:auto;background:#14283bdd;padding:5px 10px;border-radius:10px;font-size:12px;white-space:nowrap','<button id="mute">🔊</button> <input id="vol" type="range" min="0" max="100" value="80" style="width:70px;vertical-align:middle"> <button id="end">End run</button>');
 $('mute').onclick=()=>{onKey('m');$('mute').textContent=muted?'🔇':'🔊'};$('vol').oninput=e=>{vol=e.target.value/100;if(master)out()};$('end').onclick=()=>endRun('Run ended by you');$('resumeGame').onclick=()=>togglePause(false);$('saveGame').onclick=()=>saveGame(true);
-const toggleSound=()=>bar.style.display=bar.style.display==='none'?'block':'none';
+const toggleSound=()=>{bar.style.display=bar.style.display==='none'?'block':'none';$('audioPanel').style.display=bar.style.display};
+bar.id='sbar';
 const keypad=ui('position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:min(430px,56vw)');
 $('help').style.display='none';
 for(const[t,down,key]of[['E Talk',()=>interact()],['F Punch',()=>punch()],['Q Block',null,'q'],['R Dodge',()=>onKey('r')],['␣ Jump',null,' '],['V Vehicle',()=>onKey('v')],['G Order',()=>onKey('g')],['⚙ Sound (O)',()=>toggleSound()],['? Help',()=>$('help').style.display=$('help').style.display==='none'?'block':'none']]){
@@ -651,7 +691,7 @@ const clock=new THREE.Clock();let velocityY=0,moveVelocity=new THREE.Vector3(),s
 function blocked(x,z){return solidRects.some(([cx,cz,w,d])=>Math.abs(x-cx)<w/2+.65&&Math.abs(z-cz)<d/2+.65);}
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(over)return;sendNetworkState(dt);if(paused){renderer.render(scene,camera);return;}if(clock.elapsedTime-lastSaveAt>8){lastSaveAt=clock.elapsedTime;saveGame(false)}if(freeze>0){freeze-=dt;dt=0}let input=new THREE.Vector3((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),0,(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0));const turn=(keys.l||keys.turnr?1:0)-(keys.j||keys.turnl?1:0);camYaw+=turn*2.4*dt;
 if(!turn&&input.z<0)camYaw+=Math.atan2(Math.sin(player.rotation.y+Math.PI-camYaw),Math.cos(player.rotation.y+Math.PI-camYaw))*Math.min(1,2*dt);
-if(cine)input.set(0,0,0);if(input.lengthSq()>0)input.normalize().applyAxisAngle(UP,camYaw);const maxSpeed=riding?riding.max:keys.shift&&stamina>5?11:7,accel=riding?riding.acc:keys.shift?30:24;moveVelocity.x=THREE.MathUtils.damp(moveVelocity.x,input.x*maxSpeed,accel,dt);moveVelocity.z=THREE.MathUtils.damp(moveVelocity.z,input.z*maxSpeed,accel,dt);if(input.lengthSq()===0){moveVelocity.x=THREE.MathUtils.damp(moveVelocity.x,0,12,dt);moveVelocity.z=THREE.MathUtils.damp(moveVelocity.z,0,12,dt);}
+if(cine||liftId)input.set(0,0,0);if(input.lengthSq()>0)input.normalize().applyAxisAngle(UP,camYaw);const maxSpeed=riding?riding.max:keys.shift&&stamina>5?11:7,accel=riding?riding.acc:keys.shift?30:24;moveVelocity.x=THREE.MathUtils.damp(moveVelocity.x,input.x*maxSpeed,accel,dt);moveVelocity.z=THREE.MathUtils.damp(moveVelocity.z,input.z*maxSpeed,accel,dt);if(input.lengthSq()===0){moveVelocity.x=THREE.MathUtils.damp(moveVelocity.x,0,12,dt);moveVelocity.z=THREE.MathUtils.damp(moveVelocity.z,0,12,dt);}
  const nx=player.position.x+moveVelocity.x*dt,nz=player.position.z+moveVelocity.z*dt;if(!blocked(nx,player.position.z))player.position.x=THREE.MathUtils.clamp(nx,inside?-9:-166,inside?9:146);else{moveVelocity.x=0;if(Math.abs(moveVelocity.z)>.4)sfx('bump');}if(!blocked(player.position.x,nz))player.position.z=THREE.MathUtils.clamp(nz,inside?193:-64,inside?207:64);else{moveVelocity.z=0;if(Math.abs(moveVelocity.x)>.4)sfx('bump');}
  const moving=Math.hypot(moveVelocity.x,moveVelocity.z)>.8;if(moving){player.rotation.y=Math.atan2(moveVelocity.x,moveVelocity.z);player.userData.body.rotation.z=Math.sin(clock.elapsedTime*12)*.04;player.userData.legs[0].rotation.x=Math.sin(clock.elapsedTime*12)*.65;player.userData.legs[1].rotation.x=-Math.sin(clock.elapsedTime*12)*.65;player.userData.arms[0].rotation.x=-Math.sin(clock.elapsedTime*12)*.45;player.userData.arms[1].rotation.x=Math.sin(clock.elapsedTime*12)*.45;stepClock-=dt;if(stepClock<=0){sfx('step');stepClock=keys.shift?.25:.38;}}else{player.userData.legs.forEach(l=>l.rotation.x=0);player.userData.arms.forEach(a=>a.rotation.x=0);}
  if(keys[' ']&&player.position.y<=.01){velocityY=7.2;sfx('jump');}const beforeY=player.position.y;velocityY-=19*dt;player.position.y=Math.max(0,player.position.y+velocityY*dt);if(player.position.y===0){if(wasAirborne&&beforeY>.25)sfx('land');velocityY=0;wasAirborne=false;}else wasAirborne=true;
@@ -683,7 +723,7 @@ ud.body.position.y=1.05+(speed>.8&&!riding?Math.abs(Math.sin(t*12))*.09:Math.sin
 if(player.position.y>.05){ud.legs[0].rotation.x=-.7;ud.legs[1].rotation.x=.4;ud.arms.forEach(a=>a.rotation.x=-2)}
 camera.fov=THREE.MathUtils.damp(camera.fov,speed>8?76:65,4,dt);camera.updateProjectionMatrix();
 const bob=speed>.8?Math.sin(t*12)*.05:0,desired=new THREE.Vector3(player.position.x+Math.sin(camYaw)*camDist,player.position.y+camDist*.52+bob,player.position.z+Math.cos(camYaw)*camDist);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(player.position.x,1.4,player.position.z);
-if(keys.shift&&!riding&&moveVelocity.length()>3)stamina=Math.max(0,stamina-28*dt);else stamina=Math.min(100,stamina+(riding&&riding.name==='Cycle'?40:18)*dt);bumps();juice(dt);door();visitCampus();target=nearest();$('interact').style.display=target?'block':'none';if(target)$('interact').textContent='E · '+target.name;showActions();if(shake>0){shake-=dt;camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake}renderer.render(scene,camera)}
+if(keys.shift&&!riding&&moveVelocity.length()>3)stamina=Math.max(0,stamina-28*dt);else stamina=Math.min(100,stamina+(riding&&riding.name==='Cycle'?40:18)*dt);bumps();netTick(dt);juice(dt);door();visitCampus();target=nearest();$('interact').style.display=target?'block':'none';if(target)$('interact').textContent='E · '+target.name;showActions();if(shake>0){shake-=dt;camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake}renderer.render(scene,camera)}
 $('interact').onclick=interact;let gameStarted=false;function enterGame(){if(gameStarted)return;gameStarted=true;startRun();$('start').style.display='none';$('onlinePanel').style.display='none';sfx('talk');toast('Welcome to City College, bhava! Make your mark.');animate()}$('play').onclick=enterGame;addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});hasLoadedSave=loadGame();renderTasks();updateHUD();
 </script>
 <script>
@@ -705,4 +745,21 @@ window.addEventListener('unhandledrejection', function(e){
 </script>
 
 <script>setInterval(()=>fetch('/ping').catch(()=>{}),5000)</script>
+<style>
+#audioPanel{display:none}
+@media(max-width:700px){
+ #brand{font-size:14px!important;top:8px!important;left:8px!important}
+ #minimap{left:auto!important;right:6px!important;top:6px!important;transform:none!important;width:38vw!important}
+ #mission{top:80px!important;right:6px!important;max-width:38vw!important}
+ #tasksToggle{top:132px!important}
+ #campad{top:38%!important;grid-template-columns:repeat(2,34px)!important}
+ #campad button{height:34px!important;font-size:15px!important}
+ #keypad{left:auto!important;right:6px!important;bottom:8px!important;transform:none!important;width:164px!important;display:grid!important;grid-template-columns:1fr 1fr;gap:4px!important}
+ #keypad button{padding:8px 2px!important;font-size:11px!important}
+ #keypad button:last-child{display:none}
+ #actions{bottom:175px!important;right:6px!important}
+ #audioPanel{top:170px!important;bottom:auto!important;right:6px!important;width:170px!important}
+ #sbar{bottom:190px!important;left:8px!important;transform:none!important}
+}
+</style>
 </body></html>

@@ -1,0 +1,1 @@
+Sound effects are generated with the browser Web Audio API. Optional MP3 files can be placed here using the names referenced in index.html. Campus ambience is synthesized in-game and requires no audio asset.
