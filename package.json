@@ -1,0 +1,12 @@
+{
+  "name": "college-kalesh-multiplayer",
+  "version": "25.0.0",
+  "private": true,
+  "description": "College Kalesh browser game with online cooperative multiplayer",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.1"
+  }
+}

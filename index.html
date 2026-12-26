@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>College Kalesh v25 · Mobile & Private Co-op</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91c9e8;font-family:system-ui,Arial;color:#fff}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 4px #24364a}#brand{position:absolute;top:14px;left:16px;font-weight:1000;font-size:22px;letter-spacing:.5px}#stats{position:absolute;top:52px;left:16px;background:#14283beF;padding:10px 13px;border-radius:12px;font-size:13px;line-height:1.55;min-width:205px} .meter{height:9px;background:#ffffff30;border-radius:9px;overflow:hidden;margin:3px 0 7px}.meter i{display:block;height:100%;width:100%;transition:width .2s}.healthfill{background:linear-gradient(90deg,#ff5555,#ff9a65)}.repfill{background:linear-gradient(90deg,#f5c84b,#ffe98a)}#mission{position:absolute;top:14px;right:16px;background:#14283be8;padding:12px 15px;border-radius:13px;max-width:300px;font-size:13px}#mission b{color:#ffe27a}#help{position:absolute;bottom:15px;left:16px;background:#14283bcf;padding:10px 13px;border-radius:12px;font-size:12px;line-height:1.6}#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#14283bef;padding:12px 18px;border-radius:14px;font-weight:700;opacity:0;transition:opacity .2s;text-align:center;max-width:85vw}#interact{position:absolute;bottom:20px;right:20px;background:#ffd65c;color:#26364a;border:0;border-radius:15px;padding:14px 20px;font-size:15px;font-weight:900;pointer-events:auto;box-shadow:0 5px 0 #c18c28;display:none}#start{position:fixed;inset:0;background:linear-gradient(#16324dcc,#14283bf2),radial-gradient(circle at 50% 30%,#6cb7d7,#1b3850);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}#panel{max-width:520px;background:#14283bed;border:1px solid #ffffff35;border-radius:24px;padding:28px;box-shadow:0 20px 60px #07152388}#panel h1{font-size:42px;margin:0 0 5px;color:#ffdc68}#panel p{line-height:1.55;color:#e2edf5}#play{border:0;border-radius:13px;padding:14px 28px;background:#ffda62;color:#26364a;font-weight:1000;font-size:17px;cursor:pointer}#actions{position:fixed;right:18px;bottom:92px;display:none;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:290px}#actions button{border:0;border-radius:12px;padding:11px 14px;font-weight:900;box-shadow:0 3px 0 #0004;cursor:pointer}#talkBtn{background:#d8edff;color:#173047}#loveBtn{background:#ff9bc7;color:#4b1830}#fightBtn{background:#ff806b;color:#421b16}#dialog{position:fixed;display:none;left:50%;bottom:24px;transform:translateX(-50%);width:min(540px,92vw);background:#14283bf2;border:1px solid #ffffff44;border-radius:18px;padding:17px 20px;pointer-events:auto}#dialog strong{color:#ffdf71}#dialog button{float:right;border:0;border-radius:9px;background:#ffda62;padding:8px 14px;font-weight:800}#tasks{position:fixed;right:16px;top:125px;width:270px;max-height:48vh;overflow:auto;background:#14283bed;border:1px solid #ffffff35;border-radius:14px;padding:12px;pointer-events:auto;font-size:12px;display:none}#tasks h3{margin:0 0 8px;color:#ffdf71;font-size:14px}#taskList{display:grid;gap:6px}.task{padding:7px 8px;background:#ffffff12;border-radius:8px;line-height:1.35}.task.done{opacity:.58;text-decoration:line-through}.task b{color:#ffe27a}.task small{display:block;color:#bcd0dc;margin-top:2px}#tasksToggle{position:fixed;right:16px;top:75px;pointer-events:auto;border:0;border-radius:10px;padding:9px 12px;background:#ffda62;color:#26364a;font-weight:900}#mobile{display:none;position:fixed;bottom:20px;left:20px;pointer-events:none}#mobile button{pointer-events:auto;border:0;border-radius:50%;width:58px;height:58px;margin:3px;background:#14283be8;color:white;font-weight:900;font-size:18px;touch-action:none;box-shadow:0 3px 8px #0006}
+@media(max-width:700px){#panel{max-height:92vh;overflow:auto;padding:18px;width:min(96vw,520px)}#panel h1{font-size:32px}#mobile{left:8px;bottom:10px}#tasks{top:120px;right:8px;width:210px;max-height:38vh;font-size:10px}#tasksToggle{right:8px;top:75px}#help{font-size:10px;max-width:220px}#mission{max-width:190px;font-size:11px}#stats{font-size:11px;min-width:140px}#mobile{display:block}}
+#line{white-space:pre-line}#choices button{float:none!important;display:block;width:100%;margin:5px 0;text-align:left;cursor:pointer}
+
+#onlinePanel{display:none;position:fixed;z-index:12;left:16px;bottom:150px;width:260px;background:#14283bf2;border:1px solid #ffffff45;border-radius:14px;padding:11px;pointer-events:auto;font-size:12px;box-shadow:0 8px 24px #0005}
+#onlinePanel b{color:#ffdf71}#onlinePanel input{width:100%;padding:8px;border-radius:8px;border:1px solid #ffffff55;background:#203d55;color:white;margin:5px 0}
+#onlinePanel button,#audioPanel button{border:0;border-radius:8px;padding:8px 10px;font-weight:900;background:#ffda62;color:#26364a;cursor:pointer;margin:3px 2px 0 0}
+#netStatus{display:block;color:#bfe3ff;margin-top:5px;line-height:1.35}
+#audioPanel{position:fixed;z-index:12;right:16px;bottom:16px;background:#14283bf2;border:1px solid #ffffff45;border-radius:12px;padding:10px 12px;width:220px;pointer-events:auto;font-size:11px}
+#audioPanel label{display:block;color:#dce8f2;margin-top:5px}#audioPanel input[type=range]{width:100%}
+@media(max-width:700px){#onlinePanel{bottom:150px;left:8px;width:205px}#audioPanel{right:8px;bottom:8px;width:185px}}
+
+
+/* v25 responsive touch layout */
+#mobile{z-index:8}#mobile button{width:44px;height:44px;font-size:15px;margin:2px;opacity:.88}
+@media(max-width:700px){
+ #brand{font-size:15px;top:7px;left:9px}#brand small{font-size:9px!important}
+ #stats{top:34px;left:7px;min-width:118px;padding:6px 8px;font-size:9px;line-height:1.35}
+ .meter{height:6px;margin:2px 0 4px}#mission{top:7px;right:7px;max-width:145px;padding:7px 8px;font-size:9px}
+ #tasksToggle{top:86px;right:7px;padding:6px 8px;font-size:10px}#help{display:none!important}
+ #mobile{left:5px;bottom:7px}#mobile button{width:38px;height:38px;font-size:13px}
+ #actions{right:7px;bottom:74px;max-width:175px;gap:5px}#actions button{padding:7px 9px;font-size:11px}
+ #interact{right:8px;bottom:12px;padding:9px 12px;font-size:12px}
+ #audioPanel{width:145px;right:6px;bottom:6px;padding:6px 8px;font-size:9px;opacity:.88}
+ #audioPanel label{margin-top:2px}#audioPanel input[type=range]{height:14px}
+ #panel{padding:13px;width:min(96vw,480px);border-radius:16px}#panel h1{font-size:27px;margin-bottom:2px}
+ #panel p{font-size:11px;line-height:1.35;margin:7px 0}#accountLobby{padding:10px!important;margin:8px auto!important}
+ #accountLobby input{padding:8px!important;font-size:14px}#accountLobby button{padding:8px 9px!important;font-size:11px}
+}
+</style>
+<script src="/socket.io/socket.io.js" onerror="(function(){var f=document.createElement('script');f.src='https://cdn.socket.io/4.8.1/socket.io.min.js';f.onerror=function(){window.__socketClientLoadFailed=true};document.head.appendChild(f)})()"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="hud"><div id="brand">🎓 COLLEGE KALESH <small style="font-size:11px;opacity:.8">v25</small></div><div id="stats">❤️ HEALTH <b><span id="health">100</span>/100</b><div class="meter"><i id="healthbar" class="healthfill"></i></div>⭐ REPUTATION <b><span id="rep">0</span></b><div class="meter"><i id="repbar" class="repfill"></i></div>💗 Bond: <span id="bond">0</span><br>🥊 Wins: <span id="wins">0</span></div><div id="mission"><b>YOUR FIRST DAY</b><br><span id="objective">Complete campus missions, eat at the canteen and build your reputation.</span></div><div id="help">WASD / Arrow keys – Move<br>SHIFT – Run &nbsp; SPACE – Jump<br>F – Punch &nbsp; Q – Block &nbsp; E – Talk &nbsp; 1/2/3 – Reply<br>Canteen zone: +35 health. Complete 12 missions for rewards. Fight rivals for reputation.</div><div id="toast"></div><button id="interact">E · INTERACT</button><button id="tasksToggle">📋 CAMPUS MISSIONS</button><div id="tasks"><h3>📋 CAMPUS MISSION LOG</h3><div id="taskList"></div><p style="margin:9px 0 0;color:#bcd0dc">Complete missions for +health and +reputation. Canteen food restores health.</p></div></div>
+
+<div id="onlinePanel">
+ <b>🌐 FRIENDS / CO-OP</b>
+ <input id="roomCode" maxlength="8" placeholder="Room code (e.g. KAL123)">
+ <button id="createRoom">Create room</button><button id="joinRoom">Join room</button>
+ <span id="netStatus">Offline · Start the multiplayer server to play online.</span>
+</div>
+<div id="audioPanel">
+ <b>🎧 AUDIO SETTINGS</b>
+ <label><input id="musicToggle" type="checkbox" checked> Campus ambience / music</label>
+ <label>Master volume <input id="masterVolume" type="range" min="0" max="100" value="80"></label>
+ <label>Music volume <input id="musicVolume" type="range" min="0" max="100" value="28"></label>
+ <button id="muteAudio">Mute all</button>
+</div>
+
+<div id="pausePanel" style="display:none;position:fixed;inset:0;z-index:20;background:#071523cc;align-items:center;justify-content:center;padding:20px;pointer-events:auto">
+ <div style="width:min(360px,92vw);background:#14283bf5;border:1px solid #ffffff44;border-radius:20px;padding:24px;text-align:center;box-shadow:0 18px 50px #0008">
+  <h2 style="color:#ffdc68;margin:0 0 8px">⏸ GAME PAUSED</h2>
+  <p style="color:#dce8f2">Take a breather, bhava. Your campus progress is safe.</p>
+  <button id="resumeGame" style="padding:11px 20px;border:0;border-radius:10px;background:#ffda62;font-weight:900">▶ Resume</button>
+  <button id="saveGame" style="padding:11px 20px;border:0;border-radius:10px;background:#bfe3ff;font-weight:900;margin-left:6px">💾 Save now</button>
+ </div>
+</div>
+<div id="actions"><button id="talkBtn">💬 Talk</button><button id="loveBtn">💗 Flirt</button><button id="fightBtn">🥊 Fight</button></div>
+<div id="dialog"><strong id="speaker">Student</strong><p id="line" style="margin:8px 0 12px"></p><div id="choices"></div><button id="close" title="Press E">Got it (E)</button></div>
+<div id="mobile"><div><button data-key="w">▲</button></div><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div>
+<div id="start"><div id="panel"><h1>COLLEGE KALESH</h1><p><b>Your college. Your rules. Unlimited drama.</b><br><small>All characters are adults (18+).</small></p><p>Explore the campus, meet students, make friends, flirt with your crush, roast your friends and settle rivalries. Pune-style tapori banter, arcade-style fight impacts, rival knockback, minimap, scooter, delivery side quests and campus festival included. Online co-op rooms, shared missions and procedural campus ambience are included (server required). This is an evolving playable prototype with autosave, pause and resume. Complete 12 campus missions to earn health and reputation. Visit the canteen for food-based health recovery; professors give assignment and project missions.<br><br><b>PMG Campus:</b> College Road, Main Building, Library, Katta, both hostels and more.</p><p>Best on desktop: WASD to move · Shift sprint · Space jump · E talk · F fight. Flirt and fight buttons appear near the right student.</p><div id="accountLobby" style="margin:14px auto 0;max-width:390px;text-align:left;background:#0b1c2bd9;border:1px solid #ffffff35;border-radius:15px;padding:13px">
+ <b style="color:#ffdf71">🎮 PLAYER</b>
+ <input id="playerName" maxlength="16" autocomplete="nickname" placeholder="Enter your player name" value="Campus Player" style="display:block;width:100%;margin:7px 0;padding:10px;border-radius:8px;border:1px solid #ffffff55;background:#203d55;color:white">
+ <div style="border-top:1px solid #ffffff30;margin-top:9px;padding-top:9px"><b style="color:#ffdf71">🌐 PRIVATE CO-OP ROOM</b>
+ <input id="lobbyRoomCode" maxlength="8" placeholder="Room ID (3–8 letters/numbers)" style="display:block;width:100%;margin:7px 0;padding:10px;border-radius:8px;border:1px solid #ffffff55;background:#203d55;color:white">
+ <input id="lobbyRoomPass" type="password" maxlength="64" placeholder="Room password (4+ characters)" style="display:block;width:100%;margin:7px 0;padding:10px;border-radius:8px;border:1px solid #ffffff55;background:#203d55;color:white">
+ <button id="lobbyCreateRoom" type="button" style="padding:9px 12px;border:0;border-radius:8px;background:#ffda62;font-weight:900">Create room</button>
+ <button id="lobbyJoinRoom" type="button" style="padding:9px 12px;border:0;border-radius:8px;background:#bfe3ff;font-weight:900">Join room</button>
+ <div id="lobbyNetStatus" style="font-size:12px;color:#bfe3ff;margin-top:7px">Enter a name. For online play, connect to the host's server address.</div></div>
+ </div>
+ <button id="play">ENTER COLLEGE</button></div></div>
+<script type="module">
+import * as THREE from 'three';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd4ed);scene.fog=new THREE.Fog(0x9bd4ed,55,175);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,280);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance"});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+const hemi=new THREE.HemisphereLight(0xffffff,0x66845d,2);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-18,30,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.88});const grass=mat(0x65ae69),road=mat(0x555d68),concrete=mat(0xc7c9c4),white=mat(0xffffff),dark=mat(0x27384b);
+const UNIT=new THREE.BoxGeometry(1,1,1);
+function box(parent,x,y,z,w,h,d,m){const o=new THREE.Mesh(UNIT,m);o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+
+// Building name signs. This helper must exist before the campus map calls sign().
+function sign(text,x,y,z){
+  const canvas=document.createElement('canvas');
+  canvas.width=512; canvas.height=128;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#173047'; ctx.fillRect(8,8,496,112);
+  ctx.strokeStyle='#fff2c4'; ctx.lineWidth=8; ctx.strokeRect(12,12,488,104);
+  ctx.fillStyle='#fff7dc'; ctx.font='bold 42px Arial';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(text,256,66,460);
+  const texture=new THREE.CanvasTexture(canvas);
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true}));
+  sprite.position.set(x,y,z); sprite.scale.set(8,2,1);
+  scene.add(sprite);
+  return sprite;
+}
+// PMG CAMPUS: numbers are pixel positions on the blueprint
+const X=p=>(p-880)/5.8,Zp=p=>(p-400)/5.8+3*Math.max(-1,Math.min(1,(p-521)/23)),solidRects=[];
+const area=(x1,y1,x2,y2)=>[X((x1+x2)/2),Zp((y1+y2)/2),(x2-x1)/7,(y2-y1)/7];
+function flat(r,col,y){const x=(X(r[0])+X(r[2]))/2,z=(Zp(r[1])+Zp(r[3]))/2,w=X(r[2])-X(r[0]),d=Zp(r[3])-Zp(r[1]);box(scene,x,y,z,w,.1,d,mat(col))}
+const winMat=mat(0x79c7df);function build(col,h,parts,name){const gx=(Math.min(...parts.map(p=>p[0]))+Math.max(...parts.map(p=>p[2])))/2,gy=(Math.min(...parts.map(p=>p[1]))+Math.max(...parts.map(p=>p[3])))/2;
+ const at=p=>[X(gx)+((p[0]+p[2])/2-gx)/7,Zp(gy)+((p[1]+p[3])/2-gy)/7,(p[2]-p[0])/7,(p[3]-p[1])/7];for(const p of parts){const[x,z,w,d]=at(p);box(scene,x,h/2,z,w,h,d,mat(col));box(scene,x,h+.2,z,w+.5,.4,d+.5,mat(0x4a617c));solidRects.push([x,z,w,d]);
+ for(let k=2;k<w-1;k+=3.5)box(scene,x-w/2+k,h*.55,z+d/2+.05,1.6,1.3,.1,winMat)}
+ if(name){const[x,z,w,d]=at(parts[0]);sign(name,x,h+2,z+d/2)}}
+const L={library:area(437,545,752,660),canteen:[0,200,18,14],vastu:area(875,658,965,700),hostel:area(1222,550,1448,665),fe:area(1336,330,1424,428),katta:area(830,438,962,490)};
+flat([-190,-40,1950,840],0x4f8f58,-.3);flat([20,100,1740,690],0x65ae69,-.2);
+for(const r of [[160,488,1560,498],[160,545,1560,555],[378,190,388,495],[428,250,438,495],[642,195,652,495],[975,215,985,495],[1240,312,1620,322],[1345,165,1355,320],[1435,322,1445,495],[60,478,378,488],[250,572,437,582],[775,562,1070,572]])flat(r,0xc7c9c4,-.08);
+flat([160,498,1640,545],0x555d68,-.05);for(let p=190;p<1540;p+=45)flat([p,520,p+20,523],0xf4e5a4,.01);
+function strip(x1,y1,x2,y2,w){const dx=X(x2)-X(x1),dz=Zp(y2)-Zp(y1);box(scene,(X(x1)+X(x2))/2,-.06,(Zp(y1)+Zp(y2))/2,Math.hypot(dx,dz),.1,w,road).rotation.y=-Math.atan2(dz,dx)}
+strip(665,166,1675,112,3.5);strip(668,166,668,200,3.5);strip(1698,100,1655,480,6);strip(1655,480,1610,695,7);
+flat([788,582,1050,688],0x666c74,-.04);for(let p=825;p<1035;p+=30){flat([p,590,p+3,615],0xffffff,.03);flat([p,655,p+3,680],0xffffff,.03)}
+flat([830,425,962,490],0xd6b98a,-.03);for(const p of [870,920]){box(scene,X(p),.5,Zp(470),3,.3,.8,mat(0x98633e))}
+box(scene,X(580),.5,Zp(370),3,.3,.8,mat(0x98633e));
+build(0x5d8fd6,5,[[70,325,350,435],[210,285,320,325],[110,435,300,455]],'JUNIOR COLLEGE');
+build(0x5d8fd6,4.5,[[408,160,610,250],[452,250,505,420],[452,420,585,465]],'SCHOOL BLOCK');
+build(0xf2d27a,7,[[668,240,938,375],[725,205,825,240],[668,375,758,462],[822,375,850,408],[758,408,850,435]],'MAIN BUILDING');
+build(0x7ea6dd,5,[[1000,362,1298,450],[1045,342,1235,362]],'BOYS HOSTEL');
+build(0xc7b5e4,5,[[1336,330,1424,428]],'FE BUILDING');
+build(0xd8d5b9,4.5,[[437,560,670,660],[468,545,640,560],[670,572,752,660]],'LIBRARY & AUDITORIUM');
+build(0x6f97cc,3.5,[[1135,573,1198,643]]);
+build(0xe28d83,5,[[1272,550,1420,665],[1222,578,1272,640],[1420,578,1448,640]],'GIRLS HOSTEL');
+build(0x8b9bb0,2.5,[[1473,582,1542,655]],'SECURITY');
+build(0x6f97cc,3.5,[[210,155,248,205],[262,163,352,212],[825,200,915,248],[1228,200,1322,262],[227,593,388,643]]);
+build(0x6f97cc,4.5,[[998,183,1110,315],[1110,167,1193,290]]);
+for(const y of [494,550]){box(scene,X(1545),2,Zp(y),1.2,4,1.2,mat(0xe6cf9a))}box(scene,X(1545),4.3,Zp(522),1,.6,17,mat(0xe6cf9a));
+sign('CAMPUS ENTRANCE',X(1545),5.8,Zp(522));sign('BACKGATE',X(737),3,Zp(162));sign('PARK',X(578),4,Zp(300));sign('KATTA',X(896),3,Zp(440));sign('PARKING',X(918),3,Zp(630));sign('COLLEGE ROAD',X(600),3,Zp(520));sign('SHIVDARSHAN ROAD',X(1665),4,Zp(300));
+function tree(x,y){box(scene,X(x),1,Zp(y),.5,2,.5,mat(0x805434));const c=new THREE.Mesh(new THREE.SphereGeometry(1.4,8,6),mat(0x318454));c.position.set(X(x),3,Zp(y));scene.add(c)}
+'80,298 40,352 240,240 300,260 355,263 380,157 500,152 630,165 415,325 402,390 425,430 535,310 612,270 610,385 535,380 620,440 880,180 945,215 955,325 1000,340 995,475 1160,315 1245,175 1300,172 1275,285 1385,220 1400,235 1372,132 1525,148 1560,165 1630,145 1575,355 1585,405 1470,405 1345,450 1400,462 1545,465 1715,435 70,512 100,555 170,555 215,555 300,540 390,550 720,550 800,555 875,550 968,550 1050,560 1105,645 1170,665 1195,555 855,460 945,455'.split(' ').forEach(t=>tree(...t.split(',').map(Number)));
+const wallMat=mat(0xd7d2c5);for(const z of [-68,68])box(scene,0,.6,z,336,1.2,.6,wallMat);for(const x of [-168,168])box(scene,x,.6,0,.6,1.2,136,wallMat);for(let p=-100;p<=1860;p+=140){tree(p,30);tree(p,750)}
+build(0x9b6544,3,[[875,658,965,700]]);sign('VASTU BHANDAR',L.vastu[0],4.5,L.vastu[1]-3);box(scene,L.vastu[0],.7,L.vastu[1]-3.4,5,1.2,.5,mat(0xf5e8c9));
+// canteen: stairs at the Boys Hostel, room below
+const STAIR=[X(1240),Zp(468)];for(let i=0;i<4;i++)box(scene,STAIR[0],.04+i*.01,STAIR[1]+.9-i*.6,3,.08,.5,mat(0x555555-i*0x111111));
+for(const x of [-1.7,1.7])box(scene,STAIR[0]+x,.6,STAIR[1],.2,1.2,2.6,mat(0xe9a05d));sign('CANTEEN (BASEMENT)',STAIR[0],3,STAIR[1]-1);
+box(scene,0,-.3,200,20,.5,16,mat(0xb58a62));for(const x of [-10,10])box(scene,x,1,200,.5,2,16,mat(0x6b5140));box(scene,0,1,192,20,2,.5,mat(0x6b5140));
+box(scene,0,.7,194,9,1.4,1,mat(0xe9a05d));sign('CANTEEN COUNTER',0,3.4,193);for(const x of [-6,0,6])for(const z of [199,203]){box(scene,x,.8,z,2,.15,1.3,white);box(scene,x,.4,z,.2,.8,.2,dark)}
+box(scene,8,.05,206,3,.1,2,mat(0x4c9a83));sign('EXIT',8,2.6,207);
+L.hostelB=area(1000,362,1298,450);
+const START=[X(1500),0,Zp(521)];
+// character creator: cartoon capsule body, head, hair, limbs
+function character(shirt,skin=0xd99a70,hair=0x29232a){
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.8,4,8),mat(shirt));
+ body.position.y=1.05;body.castShadow=true;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat(skin));
+ head.position.y=1.92;head.castShadow=true;g.add(head);
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.35,12,6,0,Math.PI*2,0,Math.PI/2),mat(hair));
+ cap.position.y=2.05;g.add(cap);
+ const legmat=mat(0x33445c),arms=[];
+ const legs=[];
+ for(let s of [-1,1]){
+   const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.48,3,6),legmat);
+   leg.position.set(s*.19,.38,0);g.add(leg);legs.push(leg);
+   const armPivot=new THREE.Group();armPivot.position.set(s*.48,1.35,0);
+   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.5,3,6),mat(skin));
+   arm.position.y=-.22;arm.rotation.z=s*.12;armPivot.add(arm);g.add(armPivot);arms.push(armPivot);
+ }
+ for(const x of [-.12,.12])box(g,x,1.95,.32,.06,.07,.04,dark);
+ box(g,0,1.2,-.47,.55,.65,.25,mat(shirt^0x335577));
+ g.userData={body,head,arms,legs};
+ return g;
+}
+const player=character(0x397fd1,0xd99a70,0x20202a);scene.add(player);player.position.set(...START);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+const students=[];
+const npcData=[
+ ['Omkar','friend',0x55a88b,[101.7,17.5],0],
+ ['Yash','friend',0x3f9fb8,[1.7,10.8],0],
+ ['Atharva','friend',0xd9a33d,[-55.2,20.5],0],
+ ['Rohit','friend',0x8d70c5,[34.5,9.9],0],
+ ['Siddharth','friend',0xe65c5c,[3.5,37.5],0],
+ ['Ishita','crush',0xe47cb4,[-44.8,23.6],15],
+ ['Tanvi','crush',0xd878a8,[-27.6,25.1],25],
+ ['Mrunal','crush',0xb66acb,[-55.2,-15.1],40],
+ ['Aditi','crush',0xf08b9d,[63.8,25.1],55],
+ ['Shruti','crush',0xe5a1bc,[-50.0,-3.0],70],
+ ['Neha','attitude',0x9c5b86,[51.8,10.8],100],
+ ['Pooja','attitude',0x8a668d,[86.2,9.1],80],
+ ['Prof. Deshmukh','professor',0x34495e,[-13.8,8.2],0],
+ ['Prof. Kulkarni','professor',0x526b83,[-27.6,11.1],0],
+ ['Rohan','rival',0xb83d35,[8.6,44.4],0],
+ ['Aditya','rival',0x8d2929,[22.4,46.1],0]
+];
+npcData.forEach(([name,kind,shirt,pos,required],i)=>{
+ const npc=character(shirt,i%2?0xc98b65:0xe0aa83,i%3?0x29232a:0x573c2c);
+ npc.position.set(pos[0],0,pos[1]);scene.add(npc);
+ students.push({mesh:npc,name,kind,required,angle:Math.random()*6.28,speed:kind==='professor'?.18:.45+Math.random()*.35,health:100,friend:false,hitsTaken:0,attackCooldown:1.0,calm:false,dialogueIndex:0});
+});
+// floating labels
+function label(text,color='#fff'){const c=document.createElement('canvas');c.width=256;c.height=64;let ctx=c.getContext('2d');ctx.fillStyle='#172b3ddd';ctx.beginPath();ctx.roundRect(4,4,248,56,16);ctx.fill();ctx.fillStyle=color;ctx.font='bold 27px Arial';ctx.textAlign='center';ctx.fillText(text,128,42);let t=new THREE.CanvasTexture(c);let s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.scale.set(2.8,.7,1);return s}
+students.forEach(s=>{let l=label(s.name,s.kind==='crush'||s.kind==='attitude'?'#ff9bc7':s.kind==='rival'?'#ff8b70':s.kind==='professor'?'#ffe27a':'#b8e7ff');l.position.y=2.8;s.mesh.add(l)});
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=!paused;if(e.repeat)return;onKey(e.key.toLowerCase());if('12345'.includes(e.key))$('choices').children[e.key-1]?.click();if(e.key.toLowerCase()==='e')interact();if(e.key.toLowerCase()==='f')punch();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',()=>keys[k]=true);['pointerup','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+let health=100,rep=0,bond=0,wins=0,mission=0,target=null,toastTimer;
+const $=id=>document.getElementById(id);
+const missionDefs=[
+ ['First day, first face','Talk to Omkar.','talkOmkar',20,5],
+ ['The boys are here','Talk to all five friends.','friends',20,7],
+ ['Quiet zone','Visit the Library.','library',15,5],
+ ['Stationery run','Visit Vastu Bhandar.','vastu',15,5],
+ ['Canteen chronicles','Visit the Canteen and recover health.','canteen',25,5],
+ ['Faculty favourite','Complete Prof. Deshmukh’s assignment task.','deshmukh',20,10],
+ ['Project pressure','Complete Prof. Kulkarni’s project task.','kulkarni',20,10],
+ ['Hostel check-in','Visit the Girls Hostel.','hostel',15,5],
+ ['Freshers’ block','Visit the FE Building.','fe',15,5],
+ ['Rivalry: Rohan','Defeat Rohan in a campus fight.','rohan',20,12],
+ ['Rivalry: Aditya','Defeat Aditya in a campus fight.','aditya',20,12],
+ ['Campus reputation','Reach 50 reputation.','rep50',25,15],
+ ['Canteen Rush','Deliver a chai order (G in canteen).','canteen_run',15,8],
+ ['Stick the posters','Put up fest posters at the FE Building.','poster',10,6],
+ ['Sunset hangout','Visit the Boys Hostel at Golden Hour (T skips time).','sunset',20,10]
+];
+const completedTasks=new Set();let friendsSpoken=new Set(),canteenHealClock=0,profTasks={deshmukh:false,kulkarni:false};
+// Online multiplayer: Socket.IO relay. Server validates room membership and relays player state.
+let netSocket=null,netRoom='',netReady=false,remotePlayers=new Map(),netSendClock=0;
+const netStatus=(s)=>{$('netStatus').textContent=s};
+function connectNetwork(){
+ if(netSocket&&netSocket.connected)return netSocket;
+ if(typeof window.io!=='function'){netStatus(window.__socketClientLoadFailed?'Socket.IO client could not load. Check internet access, then reload.':'Loading multiplayer library… wait a moment and try again.');return null}
+ // Start with HTTP long-polling, then upgrade to WebSocket. This is more
+ // reliable on Windows networks/firewalls than forcing WebSocket first.
+ netSocket=io(window.location.origin,{transports:['polling','websocket'],upgrade:true,timeout:12000,reconnection:true,reconnectionAttempts:10,reconnectionDelay:1000});
+ netSocket.on('connect',()=>{netStatus('Connected to multiplayer server.');$('lobbyNetStatus').textContent='Connected. Choose a room ID and password.'});
+ netSocket.on('connect_error',e=>{
+   const detail=e&&e.message?e.message:'unknown connection error';
+   netStatus('Connection failed ('+detail+'). Check the server address and connection. Retrying…');$('lobbyNetStatus').textContent='Connection failed. Check the multiplayer server address.';
+ });
+ netSocket.on('disconnect',()=>{netReady=false;netStatus('Disconnected from multiplayer server.');remotePlayers.forEach(v=>scene.remove(v.mesh));remotePlayers.clear()});
+ netSocket.on('roomCreated',d=>{netRoom=d.room;netReady=true;$('roomCode').value=d.room;$('lobbyRoomCode').value=d.room;netStatus('Room '+d.room+' created. Share the ID and password.');$('lobbyNetStatus').textContent='Room '+d.room+' created! Entering campus…';enterGame();});
+ netSocket.on('roomJoined',d=>{
+  netRoom=d.room;netReady=true;netStatus('Joined '+d.room+' · '+d.players.length+' other player(s). Cooperative missions are shared.');$('lobbyNetStatus').textContent='Joined room '+d.room+'. Start the game when ready.';
+  (d.completed||[]).forEach(id=>completeTask(id,true));
+  d.players.forEach(p=>updateRemote(p));
+  enterGame();
+ });
+ netSocket.on('playerJoined',p=>{updateRemote(p);netStatus(p.name+' joined the room.')});
+ netSocket.on('playerMoved',updateRemote);
+ netSocket.on('playerLeft',id=>{const r=remotePlayers.get(id);if(r){scene.remove(r.mesh);remotePlayers.delete(id)}});
+ netSocket.on('missionComplete',d=>{if(d&&d.id)completeTask(d.id,true)});
+ netSocket.on('roomError',d=>{netStatus(d.message||'Could not join room.');$('lobbyNetStatus').textContent=d.message||'Could not join room.'});
+ return netSocket;
+}
+function updateRemote(p){
+ if(!p||!p.id||p.id===netSocket?.id)return;
+ let r=remotePlayers.get(p.id);
+ if(!r){const mesh=character(0x48b8a0,0xd99a70,0x25202a);scene.add(mesh);const tag=label(p.name||'Player','#a8ffe3');tag.position.y=3;mesh.add(tag);r={mesh,name:p.name||'Player'};remotePlayers.set(p.id,r)}
+ if(Number.isFinite(p.x)&&Number.isFinite(p.z)){r.mesh.position.set(THREE.MathUtils.clamp(p.x,-166,166),Math.max(0,Math.min(8,p.y||0)),THREE.MathUtils.clamp(p.z,-64,64));}
+ if(Number.isFinite(p.rot))r.mesh.rotation.y=p.rot;
+}
+function sendNetworkState(dt){
+ if(!netReady||!netSocket?.connected)return;
+ netSendClock+=dt;if(netSendClock<.075)return;netSendClock=0;
+ netSocket.emit('playerMove',{name:$('playerName').value.trim().slice(0,16)||'Player',x:player.position.x,y:player.position.y,z:player.position.z,rot:player.rotation.y});
+}
+function lobbyStatus(t){$('lobbyNetStatus').textContent=t}
+function roomAction(kind){
+ const name=$('playerName').value.trim().replace(/[<>]/g,'').slice(0,16);
+ const password=$('lobbyRoomPass').value;
+ const code=$('lobbyRoomCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
+ if(name.length<2){lobbyStatus('Please enter a player name (at least 2 characters).');return}
+ if(code.length<3){lobbyStatus('Enter a room ID with 3–8 letters or numbers.');return}
+ if(password.length<4){lobbyStatus('Room password must be at least 4 characters.');return}
+ $('playerName').value=name;
+ const s=connectNetwork();if(!s){lobbyStatus('Cannot connect. Start the multiplayer server and reload this page.');return}
+ lobbyStatus(kind==='createRoom'?'Creating your room…':'Joining room…');
+ s.emit(kind,{room:code,password,name});
+}
+$('lobbyCreateRoom').onclick=()=>roomAction('createRoom');$('lobbyJoinRoom').onclick=()=>roomAction('joinRoom');
+
+function renderTasks(){
+ const el=$('taskList'); if(!el)return;
+ el.innerHTML=missionDefs.map((m,i)=>`<div class="task ${completedTasks.has(m[2])?'done':''}"><b>${completedTasks.has(m[2])?'✓':' '+(i+1)+'.'} ${m[0]}</b><small>${m[1]} · ${completedTasks.has(m[2])?'REWARD CLAIMED':'Reward: +'+m[3]+' HP / +'+m[4]+' REP'}</small></div>`).join('');
+}
+function completeTask(id,fromNetwork=false){
+ const m=missionDefs.find(x=>x[2]===id);if(!m||completedTasks.has(id))return;
+ completedTasks.add(id);if(!fromNetwork&&netReady&&netSocket?.connected)netSocket.emit('missionComplete',{id});money+=30;health=Math.min(100,health+m[3]);rep=Math.min(100,rep+m[4]);
+ sfx('mission');toast('🏆 MISSION COMPLETE: '+m[0]+' · +'+m[3]+' HP · +'+m[4]+' REP');
+ renderTasks();updateHUD();
+}
+function visitCampus(){
+ const p=player.position;
+ const near=(x,z,w,d)=>Math.abs(p.x-x)<w/2+2&&Math.abs(p.z-z)<d/2+2;
+ if(near(...L.fe))completeTask('poster');
+ if(phase()[0]==='Golden Hour'&&near(...L.hostelB))completeTask('sunset');
+ if(near(...L.library)){completeTask('library');if(quest.d===1){quest.d=2;toast('📒 Notes milale! Deshmukh sirankade pala');updateHUD()}}
+ if(near(...L.vastu))completeTask('vastu');
+ if(near(...L.hostel))completeTask('hostel');
+ if(near(...L.fe)){completeTask('fe');if(quest.k===1){quest.k=2;toast('📌 Notice: Project submission SHUKRAVARI');updateHUD()}}
+ if(near(...L.canteen)){
+   completeTask('canteen');
+   canteenHealClock-=.04;
+   if(health<100&&money>=20&&canteenHealClock<=0){money-=20;health=Math.min(100,health+35);canteenHealClock=5;sfx('canteen');toast('🍛 CANTEEN BREAK · +35 HEALTH');updateHUD();}
+ }else canteenHealClock=0;
+}
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,2300)}function updateHUD(){if(rep>=50&&!completedTasks.has('rep50')){completedTasks.add('rep50');health=Math.min(100,health+25);rep=Math.min(100,rep+15);toast('🏆 CAMPUS LEGEND · Reputation milestone reward!');renderTasks();}$('health').textContent=health;$('rep').textContent=rep;$('healthbar').style.width=Math.max(0,health)+'%';$('repbar').style.width=Math.min(100,rep)+'%';$('bond').textContent=bond;$('wins').textContent=wins;hud2();saveGame(false);const m=missionDefs.find(m=>!completedTasks.has(m[2]));$('objective').textContent=quest.d===1?'Library madhun notes aan!':quest.d===2?'Notes Deshmukh sirankade ne!':quest.k===1?'FE Building cha notice board bagh.':quest.k===2?'Kulkarni ma’am la date sang.':m?m[1]:'Sagle missions complete. Campus tujha!'}
+function nearest(){let best=null,dist=4;students.forEach(s=>{let d=player.position.distanceTo(s.mesh.position);if(d<dist){dist=d;best=s}});return best}
+function openDialog(name,line,choices){
+ $('speaker').textContent=name;$('line').textContent=line;const box=$('choices');box.innerHTML='';
+ (choices||[]).forEach(([text,fn],i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+text;b.onclick=fn;box.appendChild(b)});
+ $('close').style.display=choices?'none':'';$('dialog').style.display='block';$('close').onclick=()=>$('dialog').style.display='none';
+}
+// name: [opening line, [your reply, their answer, reputation, bond] x3]
+const scripts={
+Omkar:["Kay re hero! First day ani tu ekta firtoys?",["Bhava, tu aahes na. Chal, campus dakhav.","Ha, he bolna! Chal, pan chai tujhyakadun.",3,2],["Ekta nahi, mi VIP entry ghetli aahe.","VIP? ID card ulta ghatlay, VIP saheb.",1,0],["Jaa re, mala garaj nahi.","Bara. Canteen cha rasta swatah shodh mag.",-2,0]],
+Yash:["Kaal group var full shantata. Kuthe gayab hotas?",["Sorry bhava, jhop lagli.","Classic. Tujhi jhop mhanje government office, kadhi ughdel sangta yet nahi.",2,1],["Secret mission var hoto.","Haan, Maggi banvaycha mission. Status var baghitla.",2,0],["Tula kay karaychay?","Arre chill! Kiti attitude, bhai.",-2,0]],
+Atharva:["Sunday la match aahe. Yeto ka, ka parat karan sangnar?",["Yeto na! Opening mi karnar.","Kadak! Pan first ball la out zalas tar treat tujhi.",3,2],["Mi fakt cheer karnar.","Chalel, paani aanaycha kaam pan tujhach.",1,1],["Assignment aahe re.","Tu ani assignment? Lai bhari joke hota.",0,0]],
+Rohit:["Bhai, attendance 75 chya khali gela tar scene kharab.",["Udyapasun saglya lectures, pakka.","Udya mhanje kadhich nahi. Tari respect!",2,1],["Proxy laav na majhi.","Proxy pakadli tar doghanchi vaat. Nako re baba.",0,0],["Sobat abhyas karu. Notes share karto.","He bagh, khara mitra! Aaj pasun tu topper group madhe.",4,3]],
+Siddharth:["Aaj sandhyakali kay plan? Bore hotay jam.",["FC Road la misal?","Aata bolas! Tikhat misal, ani radaycha nahi.",3,2],["Fest chi tayari karu.","Solid idea. Tu stage, mi sound. Set!",4,2],["Ghari jaun zopnar.","Aajoba mode on. Good night, kaka.",0,0]],
+Ishita:["Hi! Tu navin aahes na? Library shodhtoys ka?",["Ho, pan guide changli asel tar lavkar sapdel.","Smooth haan! Chal, rasta dakhavte.",3,5],["Nahi, canteen. Priorities clear aahet.","Honest! Aavadla. Vada pav recommend karte.",2,3],["Mala sagla mahit aahe.","Accha? Mag library ulti side la aahe, Mr. GPS.",-1,0]],
+Tanvi:["Shh... mi abhyas kartey. Kaam kay aahe?",["Sorry. Nantar notes baddal vicharto.","Manners aahet tar. Lunch nantar ye.",3,5],["Tujha abhyas, majha inspiration.","Dialogue jaam filmy aahe. Pan hasu aala.",2,3],["Phone number de na.","Aadhi naav tari sang. Direct number kay!",-2,0]],
+Mrunal:["Fest la dance group banavtey. Nachta yeta ka?",["Yet nahi, pan shiknar.","Effort wala banda! Practice 5 vajta.",4,6],["Mi Pune cha Prabhu Deva aahe.","Audition madhe kalel. Video pan kadhnar.",2,3],["Dance boring aahe.","Mag ithe kashala ubha aahes?",-2,0]],
+Aditi:["Maza project model tutla. Help karshil?",["Ho, chal. Fevicol majhyakade aahe.","Lifesaver! Coffee majhyakadun.",5,6],["Help karto, pan vada pav pahije.","Deal. Ek vada pav, chutney extra.",3,4],["Aaj busy aahe.","Okay. Lakshat thevte haan.",-1,0]],
+Shruti:["Tujhya baddal khup aiklay. Hero banaycha plan aahe ka?",["Hero nahi, bas changla mitra.","Uttar aavadla. Rare item aahes.",4,6],["Plan? Mi already hero aahe.","Self-confidence full, humility zero.",1,1],["Kon bolla? Naav sang!","Gossip source secret asto, boss.",1,2]],
+Neha:["Excuse me, rasta adavlays.",["Sorry, ja tumhi.","Hmm. Sense aahe thoda.",2,2],["Rasta college cha aahe.","Wah, lawyer saheb. Bye.",-2,0],["Tumcha notice board var naav baghitla. Congrats!","Oh... thanks. Te koni notice kela navhta.",4,5]],
+Pooja:["Fest committee madhe kaam karnar, ka fakt photo kadhnar?",["Khurchya uchlaycha pan ready aahe.","Good. Aslich lok pahijet.",4,5],["Photo pan mahatvacha aahe.","Influencer spotted. Next!",0,0],["Budget sambhalto.","Tula? Aadhi canteen cha udhaar fed.",1,1]],
+Rohan:["Navin hero! Ya campus var majha naav chalta.",["Naav chalu de, mi pan chalto.","Shanpana? Ye mag, ring madhe bolu.",2,0],["Bhava, bhandan kashala?","Ghabarlas ka? Fight button daab.",0,0],["Tujha naav kay mhanalas?","Aye! Aata tar fight pakki.",3,0]],
+Aditya:["Rohan la haravlas mhanun udu nakos.",["Udat nahi, chaltoy. Side de.","Attitude! Bagu kiti dum aahe.",2,0],["Aapan mitra hou shakto.","Aadhi jinkun dakhav.",1,0],["Tension nako gheu, BP vadhel.","BP nahi, tujhi vikat vadhnar!",3,0]]};
+const quest={d:0,k:0,time:0};
+function talk(){
+ if($('dialog').style.display==='block'){const who=$('speaker').textContent;
+  if($('close').style.display!=='none'){$('close').click();return}
+  if(!cine&&(who.startsWith('🚦')||students.some(x=>x.name===who)))$('dialog').style.display='none';return}
+ if(cine)return;
+ const s=nearest();if(!s){toast('Aye bhava, aadhi konitari shodh!');return}
+ sfx(s.kind==='professor'?'prof':'talk');
+ if(s.name==='Prof. Deshmukh'){
+  if(completedTasks.has('deshmukh'))openDialog(s.name,'Good. Pudhchya veli pan vel pal.');
+  else if(quest.d===2){quest.d=0;completeTask('deshmukh');openDialog(s.name,'Vel var submission? Aaj surya kuthun ugavla! Shabaas.')}
+  else{quest.d=1;quest.time=45;openDialog(s.name,'Assignment pending aahe. Library madhun notes aan, 45 seconds. Palaa!')}
+ }else if(s.name==='Prof. Kulkarni'){
+  if(completedTasks.has('kulkarni'))openDialog(s.name,'Project changla chalu aahe. Keep it up.');
+  else if(quest.k===2){openDialog(s.name,'Sang, notice board var submission kadhi aahe?',[['Shukravari',()=>{completeTask('kulkarni');openDialog(s.name,'Correct! Lakshat thevlas, chaan.')}],['Pudhchya varshi',()=>openDialog(s.name,'Comedy nako. Board parat vaach.')]])}
+  else{quest.k=1;openDialog(s.name,'FE Building cha notice board check kar, ani submission date mala sang.')}
+ }else{
+  const [open,...opts]=scripts[s.name];
+  if(s.kind==='friend'){friendsSpoken.add(s.name);if(s.name==='Omkar')completeTask('talkOmkar');if(friendsSpoken.size>=5)completeTask('friends')}
+  openDialog(s.name,open,[...opts.map(([you,ans,r,b])=>[you,()=>{
+   if(!s.chatted){s.chatted=true;rep=Math.max(0,Math.min(100,rep+r));bond=Math.min(100,bond+b);updateHUD()}
+   openDialog(s.name,'You: '+you+'\n'+s.name+': '+ans)}]),['🎲 Risky roast: big rep or penalty',()=>{
+   if(s.roast===day)return openDialog(s.name,'Aajcha roast zala. Udya ye!');s.roast=day;const ok=Math.random()<.5;rep=Math.max(0,Math.min(100,rep+(ok?8:-6)));sfx(ok?'combo':'lose');updateHUD();
+   openDialog(s.name,ok?'Hahaha! Kadak roast, bhava. Respect!':'Ae! He jaast zala. Sagle tujhyavar hastayt.')}]]);
+ }
+ updateHUD();
+}
+function flirt(){
+ const s=nearest();if(!s||!['crush','attitude'].includes(s.kind))return;
+ if(rep<s.required){openDialog(s.name,'Cute try! Pan aadhi campus madhe naav kamav. Reputation '+s.required+' pahije.');sfx('lose');return}
+ if(s.friend){openDialog(s.name,'Aajach tar bolto aahot. Jaast filmy nako hou!');return}
+ s.friend=true;bond=Math.min(100,bond+20);sfx('accept');openDialog(s.name,'Chalel, coffee ghyayla jau. Pan bill split, haan!');updateHUD();
+}
+let audioCtx=null;
+let muted=false,vol=.8,master=null,tense=1;const clips={};
+function out(){if(!master){master=audioCtx.createGain();master.connect(audioCtx['destination'])}master.gain.value=muted?0:vol;return master}
+for(const [k,f] of Object.entries({hit:'punch',win:'win',lose:'lose',mission:'mission',late:'late',canteen:'canteen',music:'music',warn:'warn',combo:'combo',start:'start',tick:'tick'})){const a=new Audio('sounds/'+f+'.mp3');a.oncanplaythrough=()=>clips[k]=a}
+function sfx(type){if(muted)return;const a=clips[type];if(a){a.currentTime=0;a.volume=vol;a.play().catch(()=>{})}else beep(type==='late'?'lose':type)}
+// Procedural campus ambience: generated locally, no external audio files required.
+let ambienceOn=true,ambienceNodes=null,musicLevel=.28;
+function startAmbience(){
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  if(ambienceNodes)return;
+  const masterGain=audioCtx.createGain();masterGain.gain.value=musicLevel;masterGain.connect(out());
+  const osc1=audioCtx.createOscillator(),osc2=audioCtx.createOscillator(),lfo=audioCtx.createOscillator(),lfoGain=audioCtx.createGain();
+  osc1.type='sine';osc1.frequency.value=110;osc2.type='triangle';osc2.frequency.value=164.81;
+  lfo.type='sine';lfo.frequency.value=.09;lfoGain.gain.value=7;lfo.connect(lfoGain);lfoGain.connect(osc2.frequency);
+  const g1=audioCtx.createGain(),g2=audioCtx.createGain();g1.gain.value=.16;g2.gain.value=.055;
+  osc1.connect(g1);osc2.connect(g2);g1.connect(masterGain);g2.connect(masterGain);
+  osc1.start();osc2.start();lfo.start();ambienceNodes={masterGain,osc1,osc2,lfo};
+ }catch(e){}
+}
+function updateAudio(){
+ if(ambienceNodes)ambienceNodes.masterGain.gain.value=(ambienceOn&&!muted?musicLevel:0);
+ if(master)master.gain.value=muted?0:vol;
+}
+$('musicToggle').addEventListener('change',e=>{ambienceOn=e.target.checked;if(ambienceOn)startAmbience();updateAudio()});
+$('masterVolume').addEventListener('input',e=>{vol=+e.target.value/100;updateAudio()});
+$('musicVolume').addEventListener('input',e=>{musicLevel=+e.target.value/100;updateAudio()});
+$('muteAudio').addEventListener('click',()=>{muted=!muted;$('muteAudio').textContent=muted?'Unmute all':'Mute all';updateAudio()});
+
+function beep(type){
+ try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const now=audioCtx.currentTime;
+ const tones={warn:[[880,440,880],'square'],combo:[[700,900,1200],'square'],start:[[392,523,659,784],'triangle'],tick:[[1000],'square'],accept:[[660,880,1040],'sine'],win:[[440,660,880],'triangle'],lose:[[260,180,95],'sawtooth'],prof:[[390,310,470],'triangle'],talk:[[520,620],'sine'],hit:[[145,78],'sawtooth'],jump:[[240,480],'sine'],land:[[90,55],'triangle'],bump:[[115,65],'square'],step:[[95,75],'triangle'],canteen:[[520,700,920],'sine'],mission:[[500,750,1000],'triangle'],cash:[[900,1200],'square'],door:[[180,110],'triangle'],bird:[[1500,1900,1700],'sine']};
+ const cfg=tones[type]||tones.talk,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=cfg[1];gain.gain.setValueAtTime(.0001,now);cfg[0].forEach((f,i)=>{let t=now+i*.075;osc.frequency.setValueAtTime(f,t);gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(type==='step'?.025:.095,t+.012);gain.gain.exponentialRampToValueAtTime(.0001,t+.09)});osc.connect(gain);gain.connect(out());osc.start(now);osc.stop(now+cfg[0].length*.08+.12);
+ if(['hit','bump','land'].includes(type)){const n=audioCtx.createBufferSource(),buf=audioCtx.createBuffer(1,audioCtx.sampleRate*.09,audioCtx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);n.buffer=buf;const ng=audioCtx.createGain();ng.gain.setValueAtTime(type==='hit'?.12:.07,now);ng.gain.exponentialRampToValueAtTime(.001,now+.09);n.connect(ng);ng.connect(out());n.start(now);}
+ }catch(e){}
+}
+function showActions(){
+ const s=nearest();$('actions').style.display=s?'flex':'none';
+ if(s){$('talkBtn').textContent='💬 '+(s.kind==='professor'?'Ask': 'Talk')+' '+s.name;$('loveBtn').style.display=(s.kind==='crush'||s.kind==='attitude')?'block':'none';$('fightBtn').style.display=s.kind==='rival'?'block':'none';}
+}
+let punchCooldown=0;
+const fightFX=[];
+function makeFightBurst(position){
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff36b';ctx.strokeStyle='#7b251c';ctx.lineWidth=9;
+  ctx.font='900 76px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.strokeText('POW!',128,65);ctx.fillText('POW!',128,65);
+  const tex=new THREE.CanvasTexture(canvas);
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+  sprite.position.copy(position).add(new THREE.Vector3(0,2.5,0));
+  sprite.scale.set(3.2,1.6,1);scene.add(sprite);
+  fightFX.push({obj:sprite,life:.48,max:.48,kind:'text'});
+  for(let i=0;i<9;i++){
+    const dot=new THREE.Mesh(new THREE.SphereGeometry(.09,6,6),mat(i%2?0xffd34e:0xff704f));
+    dot.position.copy(position).add(new THREE.Vector3(0,1.6,0));scene.add(dot);
+    fightFX.push({obj:dot,life:.42,max:.42,kind:'spark',
+      vel:new THREE.Vector3((Math.random()-.5)*5,Math.random()*4,(Math.random()-.5)*5)});
+  }
+}
+function punch(){if(cine)return;
+ if($('dialog').style.display==='block')return;
+ let s=nearest();if(!s||s.kind!=='rival'){toast('Aye bhava, Rohan kiwa Aditya la shodh!');return}
+ if(punchCooldown>0||s.calm)return;
+ punchCooldown=.62;s.hitsTaken++;
+ player.userData.arms[1].rotation.x=-2.25;player.userData.body.rotation.z=-.18;
+ setTimeout(()=>{player.userData.arms[1].rotation.x=0;player.userData.body.rotation.z=0},230);
+ makeFightBurst(s.mesh.position.clone());sfx('hit');s.health-=34;rep=Math.min(100,rep+3);
+ s.knockback=player.position.clone().sub(s.mesh.position).setY(0).normalize().multiplyScalar(-3.8);s.stagger=.35;
+ const rivalLine=s.name==='Rohan'?'Aye! Ek hit ne hero samajhlas ka? Parat ye!':'Bas evdhach? Adhi warm-up tari kar!';
+ combo=clock.elapsedTime-lastHit<2.5?combo+1:1;lastHit=clock.elapsedTime;if(combo>1){money+=5*combo;toast('🔥 COMBO x'+combo)}
+ if(s.hitsTaken<3){
+   toast(s.name+': '+rivalLine);
+   //('🥊 Hit '+s.hitsTaken+'/3 · '+s.name+' is still fighting!');
+ }else{
+   s.calm=true;s.health=0;wins++;rep=Math.min(100,rep+8);if(s.name==='Rohan')completeTask('rohan');if(s.name==='Aditya')completeTask('aditya');sfx('win');
+   
+   toast(s.name+': Bas bhava, tu jinklas. Kalesh samplaa. Respect!');
+ }
+ if(mission<3)mission=3;updateHUD();
+}
+function rivalAttack(s){if(riding&&(riding.name==='Sedan Car'||riding.name==='Monster Truck'))return;
+ if(s.calm||s.stagger>0||s.attackCooldown>0)return;
+ s.attackCooldown=1.8;sfx('warn');toast('⚠️ '+s.name+' maarnar! Q block, R dodge');
+ setTimeout(()=>{
+  if(s.calm||s.stagger>0||dodge>0||player.position.distanceTo(s.mesh.position)>3)return;
+  if(bond>=30&&Math.random()<.35){s.stagger=1;toast('💪 Omkar: Mi aahe na bhava!');return}
+  const dmg=(keys.q?3:12)*(mut.double?2:1);health=Math.max(0,health-dmg);sfx('hit');combo=0;
+  toast(keys.q?'🛡️ Kadak block!':s.name+': Ghe!');
+  if(health<=0){kos++;health=35;player.position.set(...START);s.attackCooldown=8;s.hitsTaken=0;s.health=100;sfx('lose');toast('💥 Haarlas! Chai pi ani parat ye.')}
+  updateHUD();
+ },550);
+}
+function interact(){talk()}
+$('tasksToggle').onclick=()=>{$('tasks').style.display=$('tasks').style.display==='block'?'none':'block';renderTasks()};$('talkBtn').onclick=talk;
+$('loveBtn').onclick=flirt;
+$('fightBtn').onclick=punch;
+// campus details and guide arrow
+const arrow=new THREE.Mesh(new THREE.ConeGeometry(.6,1.3,4),new THREE.MeshBasicMaterial({color:0xffd22e}));arrow.rotation.x=Math.PI;scene.add(arrow);
+let chaiWait=0,ended=false;
+// v9: money, day, attendance, delivery, scooter, dodge, minimap, fest
+let money=50,mins=540,day=1,attendance=75,present=false,marked=false,order=null,riding=false,dodge=0,dodgeWait=0,combo=0,lastHit=-9,musicClock=0,note=0;
+const info=document.createElement('div');$('stats').appendChild(info);
+const map=document.createElement('canvas');map.width=280;map.height=136;map.style.cssText='position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#0d2b45ee;border:2px solid #ffda62;border-radius:14px;width:min(280px,46vw)';$('hud').appendChild(map);
+$('help').innerHTML+='<br>V – Choose / leave vehicle · T – Fast time · R – Dodge · G – Delivery (in canteen) · M – Mute';
+function hud2(){const h=Math.floor(mins/60),m=String(Math.floor(mins%60)).padStart(2,'0');info.textContent='💰 ₹'+money+' · 📅 Day '+day+' '+h+':'+m+' · 🎒 '+attendance+'% · '+phase()[0]+' · ⚡'+Math.round(stamina)}
+function onKey(k){if(cine&&k!=='m'&&k!=='p'&&k!=='escape')return;
+ if($('start').style.display!=='none')return;
+ if(k==='p'||k==='escape'){togglePause();return;}
+ if(paused)return;
+ if(k==='c')setView((view+1)%4);
+ if(k==='o')toggleSound();
+ if(k==='m'){muted=!muted;if(muted)clips.music?.pause();toast(muted?'🔇 Mute':'🔊 Sound on')}
+ if(k==='v')ride();
+ if(k==='t'){timeScale=timeScale===1?5:timeScale===5?15:1;toast('⏩ Time '+timeScale+'x')}
+ if(k==='r'&&dodgeWait<=0){dodge=.6;dodgeWait=1.5;const a=player.rotation.y,x=player.position.x-Math.sin(a)*2.5,z=player.position.z-Math.cos(a)*2.5;if(!blocked(x,z))player.position.set(x,player.position.y,z);sfx('jump')}
+ if(k==='g'){
+  if(order)return toast('Aadhi hi delivery sampav!');
+  if(!inside)return toast('Order sathi basement canteen madhe ja');
+  const n=['Omkar','Yash','Atharva','Rohit','Siddharth'][Math.floor(Math.random()*5)];order={n,t:50};toast('☕ '+n+' la chai pohochav! 50 sec')
+ }
+}
+function tick(dt,gp){
+ dodge-=dt;dodgeWait-=dt;mins+=dt*2*timeScale;
+ if(mins>=540&&mins<660&&Math.abs(player.position.x-L.fe[0])<9&&Math.abs(player.position.z-L.fe[1])<10&&!present){present=true;toast('🙋 Present sir! Attendance lagli')}
+ if(mins>=660&&!marked){marked=true;attendance=Math.max(0,Math.min(100,attendance+(present?5:-10)));if(!present){sfx('late');toast('😱 Lecture bunk! Attendance -10%')}}
+ if(mins>=1440){mins-=1440;day++;present=marked=false;toast('🌅 Day '+day+' · Lecture 11 paryant, FE Building')}
+ const ph=phase();scene.background.lerp(new THREE.Color(ph[1]),.05);hemi.intensity=THREE.MathUtils.damp(hemi.intensity,2*ph[2],2,dt);sun.intensity=THREE.MathUtils.damp(sun.intensity,2.1*ph[2],2,dt);winMat.emissive.set(0xffd666);winMat.emissiveIntensity=ph[3];scene.fog.color.copy(scene.background);
+ if(order){
+  order.t-=dt*rate();const f=students.find(s=>s.name===order.n).mesh.position;gp=f;arrow.visible=true;arrow.position.set(f.x,7,f.z);
+  $('objective').textContent='☕ Chai → '+order.n+' · '+Math.ceil(order.t)+'s';
+  students.forEach(s=>{if(s.kind==='rival'&&!s.calm&&!s.stagger)s.mesh.position.addScaledVector(player.position.clone().sub(s.mesh.position).setY(0).normalize(),dt*2)});
+  if(player.position.distanceTo(f)<3){money+=riding.name==='Bike'?60:40;order=null;completeTask('canteen_run');sfx('win');toast('✅ Delivery done! +₹40');updateHUD()}
+  else if(order.t<=0){order=null;sfx('late');toast('🥶 Chai thandi zali!');updateHUD()}
+ }
+ if(!muted){if(clips.music){clips.music.loop=true;clips.music.volume=.25*vol;clips.music.playbackRate=tense;if(clips.music.paused)clips.music.play().catch(()=>{})}
+  else if((musicClock-=dt)<=0){musicClock=.5/tense;if(audioCtx){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=[262,330,392,330,294,349,440,349][note++%8];g.gain.value=.015;o.connect(g);g.connect(out());o.start();o.stop(audioCtx.currentTime+.18)}}}
+ if((uiClock-=dt)<=0){uiClock=.12;drawMap(gp);hud2()}
+}
+function fest(round,score){
+ if(round===5){openDialog('🎉 College Fest',score>=4?'Dhol-tasha var tu raada kelas! Campus King!':'Dance thoda kaccha, pan vibe pakki!');sfx('win');setTimeout(()=>endRun('Fest complete'),2500);return}
+ const moves=['Lezim','Zingaat step','Ganpati dance'],want=Math.floor(Math.random()*3);
+ openDialog('🥁 Fest dance '+(round+1)+'/5','DJ mhanto: '+moves[want]+'!',moves.map((m,i)=>[m,()=>{sfx(i===want?'mission':'lose');fest(round+1,score+(i===want))}]));
+}
+let inside=false;
+function door(){if(cine)return;const p=player.position;
+ if(!inside&&Math.hypot(p.x-STAIR[0],p.z-STAIR[1])<1.6){dismount();inside=true;p.set(5,0,205);moveVelocity.set(0,0,0);camera.position.set(5,8,214);camYaw=0;sfx('door');toast('⬇️ Hostel basement canteen · G: delivery order')}
+ else if(inside&&Math.hypot(p.x-8,p.z-206)<1.6){inside=false;p.set(STAIR[0],0,STAIR[1]+3);moveVelocity.set(0,0,0);camera.position.set(p.x,8,p.z+9);camYaw=0;sfx('door')}}
+// camera views
+const UP=new THREE.Vector3(0,1,0);let camYaw=Math.PI/2,camDist=9,view=0;player.rotation.y=-Math.PI/2;
+function setView(v){view=v;camYaw=player.rotation.y+[Math.PI,Math.PI/2,0,-Math.PI/2][v];toast(['Back view','Left side view','Front view','Right side view'][v])}
+const pad=document.createElement('div');pad.style.cssText='position:fixed;left:8px;top:42%;display:grid;grid-template-columns:repeat(2,38px);gap:4px;z-index:7;opacity:.78';
+for(const[label,down,up]of[['⟲',()=>keys.turnl=true,()=>keys.turnl=false],['⟳',()=>keys.turnr=true,()=>keys.turnr=false],['＋',()=>camDist=Math.max(5,camDist-2)],['－',()=>camDist=Math.min(19,camDist+2)],['👁',()=>setView((view+1)%4)]]){
+ const b=document.createElement('button');b.textContent=label;b.style.cssText='height:36px;width:36px;border:0;border-radius:9px;background:#ffda62;font-size:15px;pointer-events:auto;touch-action:none';b.onpointerdown=down;if(up)b.onpointerup=b.onpointerleave=b.onpointercancel=up;pad.appendChild(b)}
+$('hud').appendChild(pad);
+renderer.domElement.style.touchAction='none';renderer.domElement.addEventListener('pointermove',e=>{if(e.buttons)camYaw-=e.movementX*.006});
+$('help').innerHTML+='<br>J / L or drag – Turn view · C – Change view';
+// v13: mutators, juice, run summary, controls
+let freeze=0,shake=0,kos=0,over=false,prev=null,low=100,mvp='Showing up on day one',lastTick=0;const mut={};
+const rate=()=>1+(mut.exam?.3:0);
+const MUT=[['exam','📚 Exam Week: faster timers'],['double','👊 Double Trouble: 2x damage, 2x money'],['zero','💀 Zero Forgiveness: one knockout ends the run']];
+const today=new Date().getDate()%3,pick=document.createElement('div');pick.innerHTML=MUT.map(([k,t],i)=>'<label style="display:block;text-align:left;font-size:13px"><input type="checkbox" id="m_'+k+'"> '+t+(i===today?' ⭐ today’s pick':'')+'</label>').join('')+'<br>';$('panel').insertBefore(pick,$('play'));
+let hasLoadedSave=false;function startRun(){if(!hasLoadedSave)for(const[k]of MUT)mut[k]=$('m_'+k).checked;sfx('start');if(ambienceOn)startAmbience()}
+let paused=false,lastSaveAt=0;
+function saveGame(show=true){
+ try{
+  const data={
+   version:13,health,rep,bond,wins,money,mins,day,attendance,
+   completed:[...completedTasks],friends:[...friendsSpoken],
+   npc:students.map(s=>({name:s.name,friend:!!s.friend,calm:!!s.calm,health:s.health,hitsTaken:s.hitsTaken})),
+   position:[player.position.x,player.position.y,player.position.z],mut
+  };
+  localStorage.setItem('collegeKaleshSave',JSON.stringify(data));
+  if(show)toast('💾 Progress saved, bhava!');
+  return true;
+ }catch(e){if(show)toast('Save unavailable in this browser.');return false}
+}
+function loadGame(){
+ try{
+  const raw=localStorage.getItem('collegeKaleshSave');if(!raw)return false;
+  const d=JSON.parse(raw);if(!d||d.version!==13)return false;
+  health=Math.max(0,Math.min(100,+d.health||100));rep=Math.max(0,Math.min(100,+d.rep||0));
+  bond=Math.max(0,Math.min(100,+d.bond||0));wins=Math.max(0,+d.wins||0);
+  money=Math.max(0,+d.money||0);mins=Number.isFinite(+d.mins)?+d.mins:540;
+  day=Math.max(1,+d.day||1);attendance=Math.max(0,Math.min(100,+d.attendance||75));
+  (d.completed||[]).forEach(k=>{if(missionDefs.some(m=>m[2]===k))completedTasks.add(k)});
+  (d.friends||[]).forEach(n=>friendsSpoken.add(n));
+  (d.npc||[]).forEach(n=>{const s=students.find(x=>x.name===n.name);if(s){s.friend=!!n.friend;s.calm=!!n.calm;s.health=Number.isFinite(+n.health)?+n.health:100;s.hitsTaken=+n.hitsTaken||0}});
+  if(Array.isArray(d.position)&&d.position.length===3){const [x,y,z]=d.position;if(Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<166&&Math.abs(z)<64&&!blocked(x,z))player.position.set(x,Math.max(0,+y||0),z)}
+  MUT.forEach(([k])=>mut[k]=!!d.mut?.[k]);
+  renderTasks();updateHUD();return true;
+ }catch(e){return false}
+}
+function togglePause(force){
+ paused=typeof force==='boolean'?force:!paused;
+ $('pausePanel').style.display=paused?'flex':'none';
+ if(paused){keys.w=keys.a=keys.s=keys.d=false;moveVelocity.set(0,0,0);saveGame(false)}
+ else{clock.getDelta()}
+}
+function ui(css,html){const d=document.createElement('div');d.style.cssText=css;d.innerHTML=html||'';$('hud').appendChild(d);return d}
+function pop(t,col){const d=ui('position:absolute;left:'+(42+Math.random()*16)+'%;top:45%;font:900 24px system-ui;transition:all 1s;color:'+col);d.textContent=t;setTimeout(()=>{d.style.top='30%';d.style.opacity=0},30);setTimeout(()=>d.remove(),1100)}
+const bar=ui('position:absolute;display:none;left:50%;bottom:110px;transform:translateX(-50%);z-index:5;pointer-events:auto;background:#14283bdd;padding:5px 10px;border-radius:10px;font-size:12px;white-space:nowrap','<button id="mute">🔊</button> <input id="vol" type="range" min="0" max="100" value="80" style="width:70px;vertical-align:middle"> <button id="end">End run</button>');
+$('mute').onclick=()=>{onKey('m');$('mute').textContent=muted?'🔇':'🔊'};$('vol').oninput=e=>{vol=e.target.value/100;if(master)out()};$('end').onclick=()=>endRun('Run ended by you');$('resumeGame').onclick=()=>togglePause(false);$('saveGame').onclick=()=>saveGame(true);
+const toggleSound=()=>bar.style.display=bar.style.display==='none'?'block':'none';
+const keypad=ui('position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:min(430px,56vw)');
+$('help').style.display='none';
+for(const[t,down,key]of[['E Talk',()=>interact()],['F Punch',()=>punch()],['Q Block',null,'q'],['R Dodge',()=>onKey('r')],['␣ Jump',null,' '],['V Vehicle',()=>onKey('v')],['G Order',()=>onKey('g')],['⚙ Sound (O)',()=>toggleSound()],['? Help',()=>$('help').style.display=$('help').style.display==='none'?'block':'none']]){
+ const b=document.createElement('button');b.textContent=t;b.style.cssText='pointer-events:auto;touch-action:none;border:0;border-radius:9px;padding:9px 10px;font-weight:800;background:#d8edff';if(key){b.onpointerdown=()=>keys[key]=true;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[key]=false}else b.onclick=down;keypad.appendChild(b)}
+const mouth=box(player,0,1.78,.33,.16,.04,.03,dark),red=new THREE.Color(0xd9534f);
+function juice(dt){
+ const now={health,rep,wins,money,combo,done:completedTasks.size};prev=prev||now;
+ if(now.health<prev.health){pop('-'+(prev.health-now.health)+' HP','#ff6b6b');shake=.6;freeze=.08;}
+ if(now.rep>prev.rep){pop('+'+(now.rep-prev.rep)+' REP','#ffe27a');}
+ if(now.rep<prev.rep){pop((now.rep-prev.rep)+' REP','#ff9b9b');}
+ if(now.wins>prev.wins){freeze=.18;shake=.5;camera.fov=45;mvp='Knockout win number '+now.wins+(health<30?' on '+health+' HP':'')}
+ if(now.combo>prev.combo&&now.combo>1){sfx('combo');}
+ if(now.done>prev.done){if(wins===0)mvp='Cleared '+now.done+' missions'}
+ if(mut.double&&now.money>prev.money)money+=now.money-prev.money;
+ prev={...now,money};low=Math.min(low,health);
+ const left=order?order.t:(quest.d===1||quest.d===2)?quest.time:99;tense=1+(left<10?.4:0);
+ if(left<10&&Math.ceil(left)!==lastTick){lastTick=Math.ceil(left);sfx('tick')}
+ mouth.scale.set(health<35?.1:.16,health<35?.12:.04,.03);
+ 
+ if(kos>=(mut.zero?1:3))endRun('Knocked out');
+}
+function endRun(why){
+ if(over)return;over=true;clips.music?.pause();sfx(why==='Fest complete'?'win':'lose');
+ const score=rep*10+wins*100+completedTasks.size*50+money;
+ const title=wins>=2?'Campus Dada':bond>=40?'Dil ka Raja':attendance>=90?'Front Bench Topper':money>=200?'Canteen Seth':'Chill Fresher';
+ let best=0;try{best=+localStorage.getItem('kaleshBest')||0;localStorage.setItem('kaleshBest',Math.max(best,score))}catch(e){}
+ const text=['COLLEGE KALESH — '+title,why+' · Score '+score+(score>best?' (NEW BEST!)':' · Best '+best),'MVP moment: '+mvp,'Closest call: '+low+' HP','Day '+day+' · Missions '+completedTasks.size+'/'+missionDefs.length].join('\n');
+ const d=ui('position:fixed;inset:0;background:#14283bf5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:auto;white-space:pre-line;text-align:center;font-size:18px;padding:20px');
+ d.textContent=text;for(const[t,fn]of[['📋 Copy summary',()=>navigator.clipboard?.writeText(text)],['🗑 New game (clear save)',()=>{localStorage.removeItem('collegeKaleshSave');location.reload()}],['🔁 Play again',()=>location.reload()]]){const b=document.createElement('button');b.textContent=t;b.onclick=fn;b.style.cssText='padding:12px 20px;border:0;border-radius:12px;font-weight:900;background:#ffda62';d.appendChild(b)}
+}
+// minimap
+function drawMap(gp){const c=map.getContext('2d'),mx=x=>(x+168)*.8+6,mz=z=>(z+68)*.9+7,R=(x,z,w,d,col)=>{c.fillStyle=col;c.fillRect(mx(x-w/2),mz(z-d/2),w*.8,d*.9)},T=(t,x,z,col)=>{c.fillStyle=col||'#fff';c.font='bold 8px Arial';c.textAlign='center';c.fillText(t,mx(x),mz(z))},dot=(x,z,col,r)=>{c.fillStyle=col;c.beginPath();c.arc(mx(x),mz(z),r,0,7);c.fill()};
+ c.clearRect(0,0,280,136);R(0,0,336,136,'#245b3a');R((X(160)+X(1640))/2,Zp(521),X(1640)-X(160),12,'#59636f');R(X(1668),0,7,120,'#59636f');
+ solidRects.forEach(([x,z,w,d])=>R(x,z,w,d,'#7ea6dd'));
+ for(const[t,x,y]of[['JR COLLEGE',210,380],['SCHOOL',500,215],['MAIN',800,320],['BOYS HOSTEL',1150,400],['FE',1380,385],['LIBRARY',590,610],['PARKING',920,610],['GIRLS',1335,610],['KATTA',896,460]])T(t,X(x),Zp(y));
+ T('☕',STAIR[0],STAIR[1]);T('✏️',L.vastu[0],L.vastu[1]);T('N',0,-59,'#ffda62');
+ students.forEach(s=>dot(s.mesh.position.x,s.mesh.position.z,s.kind==='rival'?'#ff5b4d':s.kind==='crush'||s.kind==='attitude'?'#ff8fc8':s.kind==='professor'?'#ffe27a':'#7fffa0',2.2));
+ if(gp){dot(gp.x,gp.z,'#ffd22e66',6+Math.sin(clock.elapsedTime*5)*2);dot(gp.x,gp.z,'#ffd22e',3)}
+ const p=inside?{x:STAIR[0],z:STAIR[1]}:player.position,a=player.rotation.y;c.save();c.translate(mx(p.x),mz(p.z));c.rotate(-a);c.fillStyle='#fff';c.strokeStyle='#000';c.beginPath();c.moveTo(0,7);c.lineTo(-4,-4);c.lineTo(4,-4);c.closePath();c.fill();c.stroke();c.restore();
+}
+// coffee date (everyone is 18+)
+let cine=false,dateStage=0,partner=null,kissT=0,heartClock=0;const hearts=[];
+function heart(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.font='52px Arial';g.textAlign='center';g.fillText('❤️',32,50);const h=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));h.position.set((Math.random()-.5)*1.4,2+Math.random()*.4,201.3);h.scale.set(.5,.5,1);scene.add(h);hearts.push({h,life:1.8})}
+function afterDate(){dateStage=4;cine=false;partner.date=false;if(partner.home)partner.mesh.position.copy(partner.home);camDist=9;if(attendance>=75){ended=true;fest(0,0)}else endRun('Fest complete')}
+function dateTick(dt){
+ for(let i=hearts.length-1;i>=0;i--){const x=hearts[i];x.life-=dt;x.h.position.y+=dt*.8;x.h.material.opacity=Math.min(1,x.life);if(x.life<=0){scene.remove(x.h);x.h.material.map.dispose();x.h.material.dispose();hearts.splice(i,1)}}
+ const free=$('dialog').style.display!=='block';
+ if(dateStage===0&&completedTasks.size===missionDefs.length&&free){dateStage=1;openDialog('💗 All missions complete!','Coffee date sathi konala vicharnar?',students.filter(s=>s.kind==='crush').map(s=>[s.name,()=>{partner=s;s.date=true;s.mesh.position.set(-.9,0,201);s.mesh.rotation.y=Math.PI/2;dateStage=2;openDialog(s.name,'Chalel! Canteen madhe bhetu. Ushir nako karu haan.')}]))}
+ if(dateStage===2){$('objective').textContent='☕ '+partner.name+' canteen madhe vaat baghtey (Boys Hostel basement)';if(inside&&free){dateStage=3;cine=true;dismount();camDist=6;camYaw=0;
+  openDialog(partner.name,'Coffee mast aahe... pan company jaast bhari aahe.',[['☕ Cheers!',()=>openDialog(partner.name,'Aajcha divas lakshat rahil. Ek kiss?',[['Ho, nakki 😊',()=>{$('dialog').style.display='none';kissT=5}],['Aaj fakt coffee ☕',()=>{$('dialog').style.display='none';toast('Cute! Parat bhetu.');afterDate()}]])]])}}
+ if(dateStage===3){const k=kissT>0?Math.min(1,(5-kissT)/1.5):0,gap=.9-k*.52;player.position.set(gap,0,201);player.rotation.y=-Math.PI/2;partner.mesh.position.set(-gap,0,201);
+  if(kissT>0){kissT-=dt;if(k===1&&(heartClock-=dt)<=0){heartClock=.2;heart();if(Math.random()<.3)sfx('accept')}if(kissT<=0){bond=100;updateHUD();toast('💞 Best date ever!');afterDate()}}}
+}
+// time of day and vehicles
+let timeScale=1,stamina=100;
+function phase(){const t=mins/1440;return t<.2||t>=.82?['Night','#14213d',.34,1]:t<.3?['Dawn','#f4a261',.72,.6]:t<.5?['Morning','#8ecae6',1,0]:t<.72?['Afternoon','#5fa8d3',.96,0]:['Golden Hour','#e76f51',.68,.5]}
+const garage=[['Sports Car',24,26,0xe63946,2,3.4,true,'Saglyat fast, lamb antar sathi'],['Sedan Car',16,18,0x457b9d,1.9,3.4,true,'Safe: rival haath lau shakat nahi'],['Bike',19,32,0x222831,.5,2,false,'Delivery var +₹20 tip'],['Monster Truck',11,8,0x7b2cbf,2.8,3.6,true,'Lokana laamb dhakalto, rep -2'],['Cycle',9,20,0x2a9d8f,.2,1.6,false,'Stamina lavkar bharto']];
+function makeVehicle([name,max,acc,col,w,len,closed,use]){const g=new THREE.Group(),big=name==='Monster Truck',low=name==='Sports Car',y=big?1.6:.55;
+ box(g,0,y,0,w,closed?(low?.45:.65):.2,len,mat(col));const r=big?1.6:name==='Cycle'?.8:.65;
+ for(const x of [-w/2,w/2])for(const z of [-len*.38,len*.38])box(g,x,r/2,z,big?.7:.18,r,r,dark);
+ if(closed){box(g,0,y+(low?.45:.7),-.2,w*.85,low?.45:.8,len*.45,mat(col));box(g,0,y+(low?.5:.8),len*.23-.2,w*.75,.35,.08,mat(0x79c7df));if(low)box(g,0,y+.6,-len*.48,w,.1,.4,dark)}
+ else box(g,0,1.05,len*.35,.8,.08,.08,dark);
+ return{name,max,acc,closed,use,g}}
+function showBody(v){player.children.forEach(c=>{if(!riding||c!==riding.g)c.visible=v})}
+function dismount(){if(!riding)return;showBody(true);player.remove(riding.g);riding=false}
+function ride(){if(inside)return toast('Canteen madhe gaadi nahi, bhava!');if(riding){dismount();sfx('door');return}
+ openDialog('🚦 Gaadi nivad','Konti gaadi pahije?',[...garage.map(d=>[d[0]+' · speed '+d[1]+' · '+d[7],()=>{$('dialog').style.display='none';if(inside||cine)return;dismount();riding=makeVehicle(d);player.add(riding.g);showBody(!riding.closed);sfx('door');toast(d[0]+': '+d[7]+' · utaraycha tar V')}]),['Cancel',()=>$('dialog').style.display='none']])}
+// bumping into people
+const OUCH=['नीट बघून चालता येत नाही का?','अरे ए! डोळे घरी ठेवून आलास का?','हळू रे भावा! रस्ता तुझ्या बापाचा आहे का?','काय राव, धक्का कशाला मारतोस?','थांब, प्रिन्सिपल सरांना सांगतो!','ओ हिरो, जरा जपून!'];
+function bubble(npc,text){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,512,96);g.fillStyle='#14283b';g.font='bold 30px sans-serif';g.textAlign='center';g.fillText(text,256,58,490);
+ const b=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));b.scale.set(7,1.3,1);b.position.y=3.6;npc.add(b);setTimeout(()=>{npc.remove(b);b.material.map.dispose();b.material.dispose()},2200)}
+function bumps(){const truck=riding&&riding.name==='Monster Truck',reach=truck?4:riding?2.4:1.1,speed=Math.hypot(moveVelocity.x,moveVelocity.z);
+ for(const s of students){if(s.date||inside||cine||speed<2)continue;const p=s.mesh.position,dx=p.x-player.position.x,dz=p.z-player.position.z,d=Math.hypot(dx,dz);if(d>reach)continue;
+  const x=p.x+dx/(d||1)*(reach-d+.3),z=p.z+dz/(d||1)*(reach-d+.3);if(!blocked(x,z)){p.x=x;p.z=z}
+  if(clock.elapsedTime>(s.ouch||0)){s.ouch=clock.elapsedTime+4;if(truck){rep=Math.max(0,rep-2);updateHUD()}const line=OUCH[Math.floor(Math.random()*OUCH.length)];bubble(s.mesh,line);toast(s.name+': '+line);sfx('warn')}}}
+// people strolling around their own spot
+function stroll(s,dt){const p=s.mesh.position;s.home=s.home||p.clone();s.walking=false;
+ if(s.stagger>0||(!riding&&p.distanceTo(player.position)<3.5))return;
+ if(s.rest>0){s.rest-=dt;return}
+ const t=s.target;if(t){const dx=t.x-p.x,dz=t.z-p.z,d=Math.hypot(dx,dz),step=(s.kind==='professor'?1.4:2.4)*dt,x=p.x+dx/d*step,z=p.z+dz/d*step;
+  if(d>.5&&!blocked(x,z)){p.x=x;p.z=z;s.angle=Math.atan2(dx,dz);s.walking=true;return}s.target=null;s.rest=Math.random()*2;return}
+ const r=s.kind==='professor'?6:14,x=s.home.x+(Math.random()-.5)*r*2,z=s.home.z+(Math.random()-.5)*r;if(!blocked(x,z))s.target={x,z}}
+// speed-up: draw all fixed boxes of one colour in a single go
+let uiClock=0;{const groups=new Map();for(const o of [...scene.children])if(o.isMesh&&o.geometry===UNIT){const k=o.material===winMat?'win':o.material.color.getHex();if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o)}
+for(const list of groups.values()){const im=new THREE.InstancedMesh(UNIT,list[0].material,list.length);list.forEach((o,i)=>{o.updateMatrix();im.setMatrixAt(i,o.matrix);scene.remove(o)});im.frustumCulled=false;scene.add(im)}}
+// player movement
+const clock=new THREE.Clock();let velocityY=0,moveVelocity=new THREE.Vector3(),stepClock=0,wasAirborne=false;
+
+function blocked(x,z){return solidRects.some(([cx,cz,w,d])=>Math.abs(x-cx)<w/2+.65&&Math.abs(z-cz)<d/2+.65);}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(over)return;sendNetworkState(dt);if(paused){renderer.render(scene,camera);return;}if(clock.elapsedTime-lastSaveAt>8){lastSaveAt=clock.elapsedTime;saveGame(false)}if(freeze>0){freeze-=dt;dt=0}let input=new THREE.Vector3((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),0,(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0));const turn=(keys.l||keys.turnr?1:0)-(keys.j||keys.turnl?1:0);camYaw+=turn*2.4*dt;
+if(!turn&&input.z<0)camYaw+=Math.atan2(Math.sin(player.rotation.y+Math.PI-camYaw),Math.cos(player.rotation.y+Math.PI-camYaw))*Math.min(1,2*dt);
+if(cine)input.set(0,0,0);if(input.lengthSq()>0)input.normalize().applyAxisAngle(UP,camYaw);const maxSpeed=riding?riding.max:keys.shift&&stamina>5?11:7,accel=riding?riding.acc:keys.shift?30:24;moveVelocity.x=THREE.MathUtils.damp(moveVelocity.x,input.x*maxSpeed,accel,dt);moveVelocity.z=THREE.MathUtils.damp(moveVelocity.z,input.z*maxSpeed,accel,dt);if(input.lengthSq()===0){moveVelocity.x=THREE.MathUtils.damp(moveVelocity.x,0,12,dt);moveVelocity.z=THREE.MathUtils.damp(moveVelocity.z,0,12,dt);}
+ const nx=player.position.x+moveVelocity.x*dt,nz=player.position.z+moveVelocity.z*dt;if(!blocked(nx,player.position.z))player.position.x=THREE.MathUtils.clamp(nx,inside?-9:-166,inside?9:146);else{moveVelocity.x=0;if(Math.abs(moveVelocity.z)>.4)sfx('bump');}if(!blocked(player.position.x,nz))player.position.z=THREE.MathUtils.clamp(nz,inside?193:-64,inside?207:64);else{moveVelocity.z=0;if(Math.abs(moveVelocity.x)>.4)sfx('bump');}
+ const moving=Math.hypot(moveVelocity.x,moveVelocity.z)>.8;if(moving){player.rotation.y=Math.atan2(moveVelocity.x,moveVelocity.z);player.userData.body.rotation.z=Math.sin(clock.elapsedTime*12)*.04;player.userData.legs[0].rotation.x=Math.sin(clock.elapsedTime*12)*.65;player.userData.legs[1].rotation.x=-Math.sin(clock.elapsedTime*12)*.65;player.userData.arms[0].rotation.x=-Math.sin(clock.elapsedTime*12)*.45;player.userData.arms[1].rotation.x=Math.sin(clock.elapsedTime*12)*.45;stepClock-=dt;if(stepClock<=0){sfx('step');stepClock=keys.shift?.25:.38;}}else{player.userData.legs.forEach(l=>l.rotation.x=0);player.userData.arms.forEach(a=>a.rotation.x=0);}
+ if(keys[' ']&&player.position.y<=.01){velocityY=7.2;sfx('jump');}const beforeY=player.position.y;velocityY-=19*dt;player.position.y=Math.max(0,player.position.y+velocityY*dt);if(player.position.y===0){if(wasAirborne&&beforeY>.25)sfx('land');velocityY=0;wasAirborne=false;}else wasAirborne=true;
+if(punchCooldown>0)punchCooldown=Math.max(0,punchCooldown-dt);
+fightFX.forEach((fx,i)=>{
+  fx.life-=dt;
+  if(fx.kind==='spark'){fx.obj.position.addScaledVector(fx.vel,dt);fx.vel.y-=9*dt;fx.obj.scale.setScalar(Math.max(.01,fx.life/fx.max));}
+  else{fx.obj.position.y+=dt*1.5;fx.obj.material.opacity=Math.max(0,fx.life/fx.max);}
+  if(fx.life<=0){scene.remove(fx.obj);if(fx.obj.material.map)fx.obj.material.map.dispose();fx.obj.material.dispose();fightFX.splice(i,1);}
+});
+students.forEach(s=>{
+ if(s.date)return;
+ if(s.attackCooldown>0)s.attackCooldown-=dt;
+ if(s.knockback&&s.knockback.lengthSq()>.01){s.mesh.position.addScaledVector(s.knockback,dt);s.knockback.multiplyScalar(Math.max(0,1-7*dt));}
+ if(s.stagger>0){s.stagger=Math.max(0,s.stagger-dt);}
+ if(s.kind==='rival'&&!s.calm&&player.position.distanceTo(s.mesh.position)<8&&!s.stagger){let dir=player.position.clone().sub(s.mesh.position);dir.y=0;if(dir.length()>2.1){dir.normalize();s.mesh.position.addScaledVector(dir,s.speed*dt)}else{rivalAttack(s)}}else{stroll(s,dt)} s.mesh.position.x=THREE.MathUtils.clamp(s.mesh.position.x,-166,166);s.mesh.position.z=THREE.MathUtils.clamp(s.mesh.position.z,-64,64);if(blocked(s.mesh.position.x,s.mesh.position.z)){s.mesh.position.x-=Math.sin(s.angle)*s.speed*dt;s.mesh.position.z-=Math.cos(s.angle)*s.speed*dt;s.angle+=Math.PI*.7;}s.mesh.rotation.y=s.angle;const w=!s.walking?0:Math.sin(clock.elapsedTime*6+s.speed*9)*.4;s.mesh.userData.legs[0].rotation.x=w;s.mesh.userData.legs[1].rotation.x=-w});
+const goal={talkOmkar:'Omkar',library:L.library,vastu:L.vastu,canteen:STAIR,canteen_run:STAIR,poster:L.fe,sunset:L.hostelB,deshmukh:'Prof. Deshmukh',kulkarni:'Prof. Kulkarni',hostel:L.hostel,fe:L.fe,rohan:'Rohan',aditya:'Aditya'};
+let g=goal[missionDefs.find(m=>!completedTasks.has(m[2]))?.[2]];
+if(completedTasks.has('talkOmkar')&&friendsSpoken.size<5)g=['Omkar','Yash','Atharva','Rohit','Siddharth'].find(n=>!friendsSpoken.has(n));
+if(quest.k)g=quest.k===1?L.fe:'Prof. Kulkarni';if(quest.d)g=quest.d===1?L.library:'Prof. Deshmukh';if(completedTasks.has('kulkarni')&&quest.k)quest.k=0;
+const gp=typeof g==='string'?students.find(s=>s.name===g).mesh.position:g&&{x:g[0],z:g[1]};
+arrow.visible=!!gp;if(gp)arrow.position.set(gp.x,7+Math.sin(clock.elapsedTime*4)*.4,gp.z);
+if(quest.d===1||quest.d===2){quest.time-=dt*rate();$('objective').textContent=(quest.d===1?'Library madhun notes aan':'Sirankade pala')+' · '+Math.ceil(quest.time)+'s';if(quest.time<=0){quest.d=0;toast('⏰ Late! Deshmukh sirankadun parat task ghe');updateHUD()}}
+tick(dt,gp);
+dateTick(dt);
+const speed=Math.hypot(moveVelocity.x,moveVelocity.z),t=clock.elapsedTime,ud=player.userData;
+ud.body.rotation.x=THREE.MathUtils.damp(ud.body.rotation.x,riding?.25:speed*.022,8,dt);
+ud.body.position.y=1.05+(speed>.8&&!riding?Math.abs(Math.sin(t*12))*.09:Math.sin(t*2.5)*.025);ud.head.position.y=ud.body.position.y+.87;
+if(player.position.y>.05){ud.legs[0].rotation.x=-.7;ud.legs[1].rotation.x=.4;ud.arms.forEach(a=>a.rotation.x=-2)}
+camera.fov=THREE.MathUtils.damp(camera.fov,speed>8?76:65,4,dt);camera.updateProjectionMatrix();
+const bob=speed>.8?Math.sin(t*12)*.05:0,desired=new THREE.Vector3(player.position.x+Math.sin(camYaw)*camDist,player.position.y+camDist*.52+bob,player.position.z+Math.cos(camYaw)*camDist);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(player.position.x,1.4,player.position.z);
+if(keys.shift&&!riding&&moveVelocity.length()>3)stamina=Math.max(0,stamina-28*dt);else stamina=Math.min(100,stamina+(riding&&riding.name==='Cycle'?40:18)*dt);bumps();juice(dt);door();visitCampus();target=nearest();$('interact').style.display=target?'block':'none';if(target)$('interact').textContent='E · '+target.name;showActions();if(shake>0){shake-=dt;camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake}renderer.render(scene,camera)}
+$('interact').onclick=interact;let gameStarted=false;function enterGame(){if(gameStarted)return;gameStarted=true;startRun();$('start').style.display='none';$('onlinePanel').style.display='none';sfx('talk');toast('Welcome to City College, bhava! Make your mark.');animate()}$('play').onclick=enterGame;addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});hasLoadedSave=loadGame();renderTasks();updateHUD();
+</script>
+<script>
+window.addEventListener('error', function(e){
+  const start=document.getElementById('start');
+  if(start){
+    const p=document.createElement('p');
+    p.style.cssText='color:#ffd5d5;background:#7b2020;padding:10px;border-radius:10px;font-size:12px';
+    p.textContent='Game loading error: '+(e.message||'Unknown error')+'. Check internet access and reload.';
+    document.getElementById('panel')?.appendChild(p);
+  }
+});
+window.addEventListener('unhandledrejection', function(e){
+  const p=document.createElement('p');
+  p.style.cssText='color:#ffd5d5;background:#7b2020;padding:10px;border-radius:10px;font-size:12px';
+  p.textContent='Game loading error: '+String(e.reason||'Module could not load')+'. Check internet access and reload.';
+  document.getElementById('panel')?.appendChild(p);
+});
+</script>
+
+<script>setInterval(()=>fetch('/ping').catch(()=>{}),5000)</script>
+</body></html>
