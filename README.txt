@@ -92,3 +92,5 @@ A successful room creation on one device does not by itself prove public hosting
 for different networks, deploy the server first and test with two devices.
 
 Quick chat (multiplayer): press 6, 7, 8 or 9, or tap the Chat button.
+
+v31: I = More (shop, food, rest, achievements). Z wave, X dance, Y laugh, U sit. Find 5 gold secrets.

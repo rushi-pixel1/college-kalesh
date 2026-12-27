@@ -237,7 +237,7 @@ function connectNetwork(){
  netSocket.on('roomCreated',d=>{netRoom=d.room;netReady=true;$('roomCode').value=d.room;$('lobbyRoomCode').value=d.room;netStatus('Room '+d.room+' created. Share the ID and password.');$('lobbyNetStatus').textContent='Room '+d.room+' created! Entering campus…';enterGame();});
  netSocket.on('roomJoined',d=>{
   netRoom=d.room;netReady=true;netStatus('Joined '+d.room+' · '+d.players.length+' other player(s). Cooperative missions are shared.');$('lobbyNetStatus').textContent='Joined room '+d.room+'. Start the game when ready.';
-  (d.completed||[]).forEach(id=>completeTask(id,true));
+  [].forEach(id=>completeTask(id,true));
   d.players.forEach(p=>updateRemote(p));
   enterGame();
  });
@@ -246,7 +246,10 @@ function connectNetwork(){
  netSocket.on('playerLeft',id=>{const r=remotePlayers.get(id);if(r){scene.remove(r.mesh);remotePlayers.delete(id)}});
  netSocket.on('quickChat',d=>{const r=d&&remotePlayers.get(d.id);if(r&&CHAT[d.i]){bubble(r.mesh,CHAT[d.i]);toast('💬 '+r.name+': '+CHAT[d.i])}});
  netSocket.on('social',onSocial);
- netSocket.on('missionComplete',d=>{if(d&&d.id)completeTask(d.id,true)});
+ netSocket.on('missionStart',d=>{beginMission(d.seconds,d.by);(d.done||[]).forEach(shared)});
+ netSocket.on('secret',d=>claim(d.i,d.by));
+ netSocket.on('teamProgress',d=>{shared(d.id);toast('🤝 '+d.by+' ne team sathi mission complete kela!')});
+ netSocket.on('missionResult',showResult);
  netSocket.on('roomError',d=>{netStatus(d.message||'Could not join room.');$('lobbyNetStatus').textContent=d.message||'Could not join room.'});
  return netSocket;
 }
@@ -256,12 +259,13 @@ function updateRemote(p){
  if(!r){const mesh=character(0x48b8a0,0xd99a70,0x25202a);scene.add(mesh);const tag=label(p.name||'Player','#a8ffe3');tag.position.y=3;mesh.add(tag);r={mesh,name:p.name||'Player'};remotePlayers.set(p.id,r)}
  if(Number.isFinite(p.x)&&Number.isFinite(p.z)){r.to=new THREE.Vector3(THREE.MathUtils.clamp(p.x,-166,166),Math.max(0,Math.min(8,p.y||0)),THREE.MathUtils.clamp(p.z,-64,207));if(r.mesh.position.distanceTo(r.to)>15)r.mesh.position.copy(r.to);}
  if(Number.isFinite(p.rot))r.mesh.rotation.y=p.rot;
+ r.lift=p.lift||'';r.e=p.e||'';wear(r,p.h||'');
  remoteVehicle(r,p.v||'');
 }
 function sendNetworkState(dt){
  if(!netReady||!netSocket?.connected)return;
  netSendClock+=dt;if(netSendClock<.075)return;netSendClock=0;
- netSocket.emit('playerMove',{name:$('playerName').value.trim().slice(0,16)||'Player',x:player.position.x,y:player.position.y,z:player.position.z,rot:player.rotation.y,v:riding?riding.name:''});
+ netSocket.emit('playerMove',{name:$('playerName').value.trim().slice(0,16)||'Player',x:player.position.x,y:player.position.y,z:player.position.z,rot:player.rotation.y,v:riding?riding.name:'',lift:liftId||'',e:emote,h:extra.hat});
 }
 // quick chat: fixed lines only, so nobody can type anything rude
 const CHAT=['Kay re! 👋','Canteen la ye ☕','Maza mage ye 🏃','Bhari! 😂'];let chatAt=0;
@@ -289,13 +293,50 @@ function social(type){if(!netReady)return;
  if(type==='lift'&&liftId){liftId=null;player.position.x+=1.5;return toast('Utarlas!')}
  if(!nearFriend)return toast('Mitra javal ja aadhi');
  const r=remotePlayers.get(nearFriend);
- if(type==='lift'){if(!r.v)return toast(r.name+' gaadi var nahi');dismount();liftId=nearFriend;return toast('🛵 '+r.name+' kadun lift!')}
+ if(type==='lift'){if(!r.v)return toast(r.name+' gaadi var nahi');if(r.lift||[...remotePlayers.values()].some(o=>o.lift===nearFriend))return toast('Seat full aahe');dismount();liftId=nearFriend;return toast('🛵 '+r.name+' kadun lift!')}
  if(Date.now()-(fiveAt[nearFriend]||0)<30000)return toast('Thoda vel thamb, bhava');
  fiveAt[nearFriend]=Date.now();netSocket.emit('social',{type:'five',to:nearFriend});rep=Math.min(100,rep+2);sfx('accept');toast('🙌 High five '+r.name+'! +2 REP');updateHUD()}
+const SEAT={'Bike':[.6,.45],'Cycle':[.55,.4],'Sports Car':[.9,.7],'Sedan Car':[.9,.9],'Monster Truck':[1,2.1]};
+function seat(obj,host,v){const[back,y]=SEAT[v]||[.7,.5],a=host.rotation.y;obj.position.set(host.position.x-Math.sin(a)*back,host.position.y+y,host.position.z-Math.cos(a)*back);obj.rotation.y=a}
+function sit(mesh,on){const l=mesh.userData.legs;if(on){l[0].rotation.x=l[1].rotation.x=-1.4}}
+let riders=new Set(),synced=false;
 function netTick(dt){nearFriend=null;let best=6;
- remotePlayers.forEach((r,id)=>{if(r.to)r.mesh.position.lerp(r.to,Math.min(1,dt*12));const d=r.mesh.position.distanceTo(player.position);if(d<best){best=d;nearFriend=id}});
- if(liftId){const r=remotePlayers.get(liftId);if(!r||!r.v){liftId=null}else{const a=r.mesh.rotation.y;player.position.set(r.mesh.position.x-Math.sin(a),.5,r.mesh.position.z-Math.cos(a));player.rotation.y=a;moveVelocity.set(0,0,0)}}
- if(racing&&inside){racing=false;netSocket.emit('social',{type:'won'})}}
+ remotePlayers.forEach((r,id)=>{if(r.lift)return;const moving=r.to&&r.mesh.position.distanceTo(r.to)>.12;if(r.to)r.mesh.position.lerp(r.to,Math.min(1,dt*12));
+  const w=moving&&!r.v?Math.sin(clock.elapsedTime*10)*.5:0;r.mesh.userData.legs[0].rotation.x=w;r.mesh.userData.legs[1].rotation.x=-w;
+  const d=r.mesh.position.distanceTo(player.position);if(d<best){best=d;nearFriend=id}});
+ const now=new Set();
+ remotePlayers.forEach((r,id)=>{if(!r.lift)return;const mine=r.lift===netSocket?.id,h=mine?null:remotePlayers.get(r.lift);
+  const host=mine?player:h&&h.mesh,v=mine?riding&&riding.name:h&&h.v;if(!host||!v)return;seat(r.mesh,host,v);r.mesh.children.forEach(c=>c.visible=true);sit(r.mesh,true);r.seated=true;
+  if(mine){now.add(id);if(!riders.has(id))toast('🛵 '+r.name+' tujhya gaadi var basla!')}});
+ riders=now;
+ if(liftId){const r=remotePlayers.get(liftId);if(!r||!r.v){liftId=null;player.position.y=0;toast('Lift sampli')}else{seat(player,r.mesh,r.v);sit(player,true);moveVelocity.set(0,0,0)}}
+ if(racing&&inside){racing=false;netSocket.emit('social',{type:'won'})}
+ if(netReady&&!synced)netSocket.emit('missionSync');synced=netReady;
+ missionTick()}
+// open world first, missions only on request
+var missionOn=false,missionEnd=0;const sent=new Set(),TEAM=['library','vastu','canteen','hostel','fe','poster','sunset'];
+missionDefs.forEach(m=>{if(TEAM.includes(m[2]))m[0]='👥 '+m[0]});renderTasks();let hintAt=0;
+function needsFriend(id){if(!TEAM.includes(id)||!netReady||!remotePlayers.size||[...remotePlayers.values()].some(r=>r.mesh.position.distanceTo(player.position)<10))return false;
+ if(Date.now()-hintAt>4000){hintAt=Date.now();toast('👥 Team mission! Mitrala ithe bolav')}return true}
+function shared(id){sent.add(id);completeTask(id,true)}
+const startBtn=document.createElement('button');startBtn.id='missionBtn';startBtn.style.cssText='position:fixed;right:8px;top:30%;z-index:6;display:none;padding:10px 12px;border:0;border-radius:10px;background:#ff8c42;font-weight:900';
+startBtn.onclick=()=>{startBtn.blur();toggleMission()};document.body.appendChild(startBtn);
+addEventListener('keydown',e=>{if(!e.repeat&&e.target.tagName!=='INPUT'&&e.key.toLowerCase()==='k'&&$('start').style.display==='none')toggleMission()});
+function toggleMission(){const online=netReady&&netSocket?.connected;
+ if(!missionOn)return online?netSocket.emit('startMission'):beginMission(600);
+ openDialog('🚦 Mission','Mission band karaycha?',[['Ho, result dakhav',()=>{$('dialog').style.display='none';online?netSocket.emit('endMission'):showResult()}],['Nahi, chalu thev',()=>$('dialog').style.display='none']])}
+function beginMission(sec,by){missionOn=true;missionEnd=Date.now()+sec*1000;sent.clear();completedTasks.clear();friendsSpoken.clear();quest.d=quest.k=0;order=null;dateStage=0;ended=false;kos=0;rep=5;health=100;
+ students.forEach(x=>{if(x.kind==='rival'){x.calm=false;x.health=100;x.hitsTaken=0}x.chatted=false});
+ renderTasks();updateHUD();sfx('start');openDialog('🎯 Mission suru!',(by?by+' ne mission suru kela. ':'')+'Sagle milun 10 minute madhe 15 missions purna kara. 👥 wale mission sathi mitra sobat pahije!')}
+function showResult(t){if(!missionOn)return;missionOn=false;const n=t?t.done:completedTasks.size,win=n>=15;sfx(win?'win':'lose');
+ openDialog(win?'🎉 Team jinkli!':'⏰ Mission sampla',(t?t.names.join(', ')+'\n':'')+'Team ne '+n+'/15 missions purna kelya. '+(win?'Kadak teamwork, bhava!':'Pudhchya veli sobat raha!'))}
+function missionTick(){const playing=$('start').style.display==='none';startBtn.style.display=playing?'block':'none';
+ const left=Math.max(0,Math.ceil((missionEnd-Date.now())/1000)),online=netReady&&netSocket?.connected;
+ startBtn.textContent=missionOn?'⏱ '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · End':'🎯 Start mission (K)';
+ if(!missionOn){arrow.visible=!!order&&arrow.visible;if(!order)$('objective').textContent='Open world! Phira, ani K daabun mission suru kara.';return}
+ if(online)completedTasks.forEach(id=>{if(!sent.has(id)){sent.add(id);netSocket.emit('teamDone',{id})}});
+ $('objective').textContent+=' · Team '+completedTasks.size+'/15';
+ if(!online&&(left<=0||completedTasks.size===missionDefs.length))showResult()}
 [['0. 🙌 High five','five'],['B. 🛵 Lift / utar','lift'],['N. 🏁 Canteen race','race']].forEach(([t,k])=>chatList.appendChild(chatButton(t,()=>social(k))));
 addEventListener('keydown',e=>{if(e.repeat||e.target.tagName==='INPUT')return;const k={'0':'five',b:'lift',n:'race'}[e.key.toLowerCase()];if(k)social(k)});
 function lobbyStatus(t){$('lobbyNetStatus').textContent=t}
@@ -318,8 +359,8 @@ function renderTasks(){
  el.innerHTML=missionDefs.map((m,i)=>`<div class="task ${completedTasks.has(m[2])?'done':''}"><b>${completedTasks.has(m[2])?'✓':' '+(i+1)+'.'} ${m[0]}</b><small>${m[1]} · ${completedTasks.has(m[2])?'REWARD CLAIMED':'Reward: +'+m[3]+' HP / +'+m[4]+' REP'}</small></div>`).join('');
 }
 function completeTask(id,fromNetwork=false){
- const m=missionDefs.find(x=>x[2]===id);if(!m||completedTasks.has(id))return;
- completedTasks.add(id);if(!fromNetwork&&netReady&&netSocket?.connected)netSocket.emit('missionComplete',{id});money+=30;health=Math.min(100,health+m[3]);rep=Math.min(100,rep+m[4]);
+ const m=missionDefs.find(x=>x[2]===id);if(!missionOn||!m||completedTasks.has(id))return;if(!fromNetwork&&needsFriend(id))return;
+ completedTasks.add(id);if(!fromNetwork&&netReady&&netSocket?.connected){}money+=30;health=Math.min(100,health+m[3]);rep=Math.min(100,rep+m[4]);
  sfx('mission');toast('🏆 MISSION COMPLETE: '+m[0]+' · +'+m[3]+' HP · +'+m[4]+' REP');
  renderTasks();updateHUD();
 }
@@ -338,7 +379,7 @@ function visitCampus(){
    if(health<100&&money>=20&&canteenHealClock<=0){money-=20;health=Math.min(100,health+35);canteenHealClock=5;sfx('canteen');toast('🍛 CANTEEN BREAK · +35 HEALTH');updateHUD();}
  }else canteenHealClock=0;
 }
-function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,2300)}function updateHUD(){if(rep>=50&&!completedTasks.has('rep50')){completedTasks.add('rep50');health=Math.min(100,health+25);rep=Math.min(100,rep+15);toast('🏆 CAMPUS LEGEND · Reputation milestone reward!');renderTasks();}$('health').textContent=health;$('rep').textContent=rep;$('healthbar').style.width=Math.max(0,health)+'%';$('repbar').style.width=Math.min(100,rep)+'%';$('bond').textContent=bond;$('wins').textContent=wins;hud2();saveGame(false);const m=missionDefs.find(m=>!completedTasks.has(m[2]));$('objective').textContent=quest.d===1?'Library madhun notes aan!':quest.d===2?'Notes Deshmukh sirankade ne!':quest.k===1?'FE Building cha notice board bagh.':quest.k===2?'Kulkarni ma’am la date sang.':m?m[1]:'Sagle missions complete. Campus tujha!'}
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,2300)}function updateHUD(){if(missionOn&&rep>=50&&!completedTasks.has('rep50')){completedTasks.add('rep50');health=Math.min(100,health+25);rep=Math.min(100,rep+15);toast('🏆 CAMPUS LEGEND · Reputation milestone reward!');renderTasks();}$('health').textContent=health;$('rep').textContent=rep;$('healthbar').style.width=Math.max(0,health)+'%';$('repbar').style.width=Math.min(100,rep)+'%';$('bond').textContent=bond;$('wins').textContent=wins;hud2();saveGame(false);const m=missionDefs.find(m=>!completedTasks.has(m[2]));$('objective').textContent=quest.d===1?'Library madhun notes aan!':quest.d===2?'Notes Deshmukh sirankade ne!':quest.k===1?'FE Building cha notice board bagh.':quest.k===2?'Kulkarni ma’am la date sang.':m?m[1]:'Sagle missions complete. Campus tujha!'}
 function nearest(){let best=null,dist=4;students.forEach(s=>{let d=player.position.distanceTo(s.mesh.position);if(d<dist){dist=d;best=s}});return best}
 function openDialog(name,line,choices){
  $('speaker').textContent=name;$('line').textContent=line;const box=$('choices');box.innerHTML='';
@@ -532,7 +573,7 @@ function tick(dt,gp){
  }
  if(!muted){if(clips.music){clips.music.loop=true;clips.music.volume=.25*vol;clips.music.playbackRate=tense;if(clips.music.paused)clips.music.play().catch(()=>{})}
   else if((musicClock-=dt)<=0){musicClock=.5/tense;if(audioCtx){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=[262,330,392,330,294,349,440,349][note++%8];g.gain.value=.015;o.connect(g);g.connect(out());o.start();o.stop(audioCtx.currentTime+.18)}}}
- if((uiClock-=dt)<=0){uiClock=.12;drawMap(gp);hud2()}
+ if((uiClock-=dt)<=0){uiClock=.12;drawMap(missionOn?gp:null);hud2()}
 }
 function fest(round,score){
  if(round===5){openDialog('🎉 College Fest',score>=4?'Dhol-tasha var tu raada kelas! Campus King!':'Dance thoda kaccha, pan vibe pakki!');sfx('win');setTimeout(()=>endRun('Fest complete'),2500);return}
@@ -540,7 +581,7 @@ function fest(round,score){
  openDialog('🥁 Fest dance '+(round+1)+'/5','DJ mhanto: '+moves[want]+'!',moves.map((m,i)=>[m,()=>{sfx(i===want?'mission':'lose');fest(round+1,score+(i===want))}]));
 }
 let inside=false;
-function door(){if(cine)return;const p=player.position;
+function door(){if(liftId)return;if(cine)return;const p=player.position;
  if(!inside&&Math.hypot(p.x-STAIR[0],p.z-STAIR[1])<1.6){dismount();inside=true;p.set(5,0,205);moveVelocity.set(0,0,0);camera.position.set(5,8,214);camYaw=0;sfx('door');toast('⬇️ Hostel basement canteen · G: delivery order')}
  else if(inside&&Math.hypot(p.x-8,p.z-206)<1.6){inside=false;p.set(STAIR[0],0,STAIR[1]+3);moveVelocity.set(0,0,0);camera.position.set(p.x,8,p.z+9);camYaw=0;sfx('door')}}
 // camera views
@@ -628,7 +669,7 @@ function endRun(why){
  let best=0;try{best=+localStorage.getItem('kaleshBest')||0;localStorage.setItem('kaleshBest',Math.max(best,score))}catch(e){}
  const text=['COLLEGE KALESH — '+title,why+' · Score '+score+(score>best?' (NEW BEST!)':' · Best '+best),'MVP moment: '+mvp,'Closest call: '+low+' HP','Day '+day+' · Missions '+completedTasks.size+'/'+missionDefs.length].join('\n');
  const d=ui('position:fixed;inset:0;background:#14283bf5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:auto;white-space:pre-line;text-align:center;font-size:18px;padding:20px');
- d.textContent=text;for(const[t,fn]of[['📋 Copy summary',()=>navigator.clipboard?.writeText(text)],['🗑 New game (clear save)',()=>{localStorage.removeItem('collegeKaleshSave');location.reload()}],['🔁 Play again',()=>location.reload()]]){const b=document.createElement('button');b.textContent=t;b.onclick=fn;b.style.cssText='padding:12px 20px;border:0;border-radius:12px;font-weight:900;background:#ffda62';d.appendChild(b)}
+ d.textContent=text;{const c=document.createElement('button');c.textContent='🌍 Open world madhe parat';c.style.cssText='padding:12px 20px;border:0;border-radius:12px;font-weight:900;background:#a8ffe3';c.onclick=()=>{d.remove();over=false;kos=0;health=100;updateHUD()};d.appendChild(c)}for(const[t,fn]of[['📋 Copy summary',()=>navigator.clipboard?.writeText(text)],['🗑 New game (clear save)',()=>{localStorage.removeItem('collegeKaleshSave');location.reload()}],['🔁 Play again',()=>location.reload()]]){const b=document.createElement('button');b.textContent=t;b.onclick=fn;b.style.cssText='padding:12px 20px;border:0;border-radius:12px;font-weight:900;background:#ffda62';d.appendChild(b)}
 }
 // minimap
 function drawMap(gp){const c=map.getContext('2d'),mx=x=>(x+168)*.8+6,mz=z=>(z+68)*.9+7,R=(x,z,w,d,col)=>{c.fillStyle=col;c.fillRect(mx(x-w/2),mz(z-d/2),w*.8,d*.9)},T=(t,x,z,col)=>{c.fillStyle=col||'#fff';c.font='bold 8px Arial';c.textAlign='center';c.fillText(t,mx(x),mz(z))},dot=(x,z,col,r)=>{c.fillStyle=col;c.beginPath();c.arc(mx(x),mz(z),r,0,7);c.fill()};
@@ -665,7 +706,7 @@ function makeVehicle([name,max,acc,col,w,len,closed,use]){const g=new THREE.Grou
  return{name,max,acc,closed,use,g}}
 function showBody(v){player.children.forEach(c=>{if(!riding||c!==riding.g)c.visible=v})}
 function dismount(){if(!riding)return;showBody(true);player.remove(riding.g);riding=false}
-function ride(){if(inside)return toast('Canteen madhe gaadi nahi, bhava!');if(riding){dismount();sfx('door');return}
+function ride(){if(liftId)return toast('Aadhi B daabun utar');if(inside)return toast('Canteen madhe gaadi nahi, bhava!');if(riding){dismount();sfx('door');return}
  openDialog('🚦 Gaadi nivad','Konti gaadi pahije?',[...garage.map(d=>[d[0]+' · speed '+d[1]+' · '+d[7],()=>{$('dialog').style.display='none';if(inside||cine)return;dismount();riding=makeVehicle(d);player.add(riding.g);showBody(!riding.closed);sfx('door');toast(d[0]+': '+d[7]+' · utaraycha tar V')}]),['Cancel',()=>$('dialog').style.display='none']])}
 // bumping into people
 const OUCH=['नीट बघून चालता येत नाही का?','अरे ए! डोळे घरी ठेवून आलास का?','हळू रे भावा! रस्ता तुझ्या बापाचा आहे का?','काय राव, धक्का कशाला मारतोस?','थांब, प्रिन्सिपल सरांना सांगतो!','ओ हिरो, जरा जपून!'];
@@ -723,8 +764,64 @@ ud.body.position.y=1.05+(speed>.8&&!riding?Math.abs(Math.sin(t*12))*.09:Math.sin
 if(player.position.y>.05){ud.legs[0].rotation.x=-.7;ud.legs[1].rotation.x=.4;ud.arms.forEach(a=>a.rotation.x=-2)}
 camera.fov=THREE.MathUtils.damp(camera.fov,speed>8?76:65,4,dt);camera.updateProjectionMatrix();
 const bob=speed>.8?Math.sin(t*12)*.05:0,desired=new THREE.Vector3(player.position.x+Math.sin(camYaw)*camDist,player.position.y+camDist*.52+bob,player.position.z+Math.cos(camYaw)*camDist);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(player.position.x,1.4,player.position.z);
-if(keys.shift&&!riding&&moveVelocity.length()>3)stamina=Math.max(0,stamina-28*dt);else stamina=Math.min(100,stamina+(riding&&riding.name==='Cycle'?40:18)*dt);bumps();netTick(dt);juice(dt);door();visitCampus();target=nearest();$('interact').style.display=target?'block':'none';if(target)$('interact').textContent='E · '+target.name;showActions();if(shake>0){shake-=dt;camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake}renderer.render(scene,camera)}
-$('interact').onclick=interact;let gameStarted=false;function enterGame(){if(gameStarted)return;gameStarted=true;startRun();$('start').style.display='none';$('onlinePanel').style.display='none';sfx('talk');toast('Welcome to City College, bhava! Make your mark.');animate()}$('play').onclick=enterGame;addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});hasLoadedSave=loadGame();renderTasks();updateHUD();
+if(keys.shift&&!riding&&moveVelocity.length()>3)stamina=Math.max(0,stamina-28*dt);else stamina=Math.min(100,stamina+(riding&&riding.name==='Cycle'?40:18)*dt);bumps();netTick(dt);extraTick(dt);juice(dt);door();visitCampus();target=nearest();$('interact').style.display=target?'block':'none';if(target)$('interact').textContent='E · '+target.name;showActions();if(shake>0){shake-=dt;camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake}renderer.render(scene,camera)}
+$('interact').onclick=interact;let gameStarted=false;function enterGame(){if(gameStarted)return;gameStarted=true;startRun();$('start').style.display='none';$('onlinePanel').style.display='none';sfx('talk');toast('Welcome to City College, bhava! Make your mark.');animate()}// v31: emotes, secrets, shop, food, achievements, events
+let emote='',emoteT=0,hunger=100,eaten=0,rests=0,restAt=0,achT=0,slot=-1,ev=null,ghostDay=0,wasOnline=false;
+const extra={owned:[],hat:'',found:[],ach:[]};try{Object.assign(extra,JSON.parse(localStorage.getItem('kaleshExtra')||'{}'))}catch(e){}
+const keep=()=>{try{localStorage.setItem('kaleshExtra',JSON.stringify(extra))}catch(e){}};
+const shut=()=>$('dialog').style.display='none';
+function pay(n,msg){money+=n;sfx('win');toast(msg+' +₹'+n);updateHUD()}
+// hats
+const HATS={cap:['Cap',60],glasses:['Glasses',80],top:['Top hat',150],crown:['Crown',300]};
+function hatMesh(k){const g=new THREE.Group();if(k==='cap'){box(g,0,2.34,0,.62,.16,.62,mat(0xe63946));box(g,0,2.3,.42,.5,.06,.3,mat(0xe63946))}
+ if(k==='top'){box(g,0,2.3,0,.8,.06,.8,dark);box(g,0,2.6,0,.5,.55,.5,dark)}if(k==='crown'){box(g,0,2.34,0,.6,.14,.6,mat(0xffd22e));for(const x of [-.22,0,.22])box(g,x,2.5,.2,.1,.18,.1,mat(0xffd22e))}
+ if(k==='glasses'){for(const x of [-.14,.14])box(g,x,1.95,.37,.2,.12,.03,dark);box(g,0,1.96,.37,.1,.03,.02,dark)}return g}
+function wear(o,k){if(o.hat===k)return;if(o.hatObj)o.mesh.remove(o.hatObj);o.hat=k;o.hatObj=HATS[k]?hatMesh(k):null;if(o.hatObj)o.mesh.add(o.hatObj)}
+const me={mesh:player};wear(me,extra.hat);
+function shop(){openDialog('🛍️ Shop · ₹'+money,'Vapraycha item nivad',[...Object.entries(HATS).map(([k,[n,c]])=>[n+(extra.owned.includes(k)?' (ghal)':' ₹'+c),()=>{if(!extra.owned.includes(k)){if(money<c)return toast('Paise kami aahet, bhava');money-=c;extra.owned.push(k)}extra.hat=k;wear(me,k);keep();updateHUD();shut()}]),['Kahi nako / kadh',()=>{extra.hat='';wear(me,'');keep();shut()}]])}
+// food and rest
+const FOOD=[['Chai',10,15],['Samosa',15,20],['Vada pav',20,30],['Maggi',30,45],['Sandwich',40,55]];
+function food(){if(!inside)return toast('Aadhi canteen madhe ja');const off=ev&&ev.k==='offer'?.5:1;
+ openDialog('🍽️ Canteen · ₹'+money,'Kay khanar?',FOOD.map(([n,c,h])=>[n+' ₹'+c*off+' · +'+h,()=>{if(money<c*off)return toast('Udhaar band aahe!');money-=c*off;hunger=Math.min(100,hunger+h);health=Math.min(100,health+10);eaten++;sfx('canteen');updateHUD();shut();toast('😋 '+n+' mast!')}]))}
+function rest(){const h=L.hostel,b=L.hostelB,p=player.position,near=a=>Math.abs(p.x-a[0])<a[2]/2+3&&Math.abs(p.z-a[1])<a[3]/2+3;
+ if(!near(h)&&!near(b))return toast('Hostel javal ja, mag aaram kar');if(Date.now()<restAt)return toast('Aatach zhopla hotas!');restAt=Date.now()+60000;rests++;stamina=100;health=Math.min(100,health+30);updateHUD();toast('😴 Fresh! +30 health')}
+// emotes
+const EMO={wave:'👋',dance:'💃',laugh:'😂',sit:'🪑'};
+function doEmote(k){if(cine||liftId||riding)return toast('Aata nahi');emote=k;emoteT=5;bubble(player,EMO[k])}
+function pose(mesh,e){const u=mesh.userData,t=clock.elapsedTime*8;u.arms.forEach((a,i)=>{a.rotation.x=e==='wave'&&i?-2.8+Math.sin(t)*.4:e==='dance'?-1.8+Math.sin(t+i*3.14):e==='laugh'?-.6+Math.sin(t*2)*.2:0});
+ if(e==='dance'){u.legs[0].rotation.x=Math.sin(t)*.5;u.legs[1].rotation.x=-u.legs[0].rotation.x}if(e==='sit'){u.legs[0].rotation.x=u.legs[1].rotation.x=-1.5}}
+// team secret hunt
+const SPOTS=[[580,300],[737,185],[90,255],[1450,210],[800,690]].map(([x,y])=>[X(x),Zp(y)]);
+const gems=SPOTS.map(([x,z],i)=>{const g=new THREE.Mesh(new THREE.OctahedronGeometry(.6),new THREE.MeshBasicMaterial({color:0xffd22e}));g.position.set(x,1.2,z);g.visible=!extra.found.includes(i);scene.add(g);return g});
+function claim(i,by){if(!gems[i]||!gems[i].visible)return;gems[i].visible=false;extra.found.push(i);keep();pay(50,'💎 '+(by?by+' la':'Tula')+' secret sapadla ('+extra.found.length+'/5)')}
+// achievements
+const ACH=[['First Day',()=>friendsSpoken.has('Omkar')],['Campus Explorer',()=>extra.found.length>=5],['Canteen Regular',()=>eaten>=5],['Hostel Legend',()=>rests>=3],['Campus Champion',()=>wins>=2],['Team Player',()=>Object.keys(fiveAt).length>0],['Treasure Hunter',()=>extra.found.length>=1],['Fashion Hero',()=>extra.owned.length>=2]];
+const TITLES=['Nobody','Freshie','Regular Student','Campus Celebrity','College Legend','Campus King'];
+const title=()=>TITLES[Math.min(5,Math.ceil(extra.ach.length/1.6))];
+function awards(){openDialog('🏅 '+title(),ACH.map(([n])=>(extra.ach.includes(n)?'✅ ':'⬜ ')+n).join('\n'))}
+function more(){openDialog('🎒 More','Kay karaycha?',[['🛍️ Shop',shop],['🍽️ Food (canteen)',food],['😴 Rest (hostel)',()=>{shut();rest()}],['🏅 Achievements',awards],...Object.keys(EMO).map(k=>[EMO[k]+' '+k,()=>{shut();doEmote(k)}])])}
+const moreBtn=document.createElement('button');moreBtn.textContent='🎒 More (I)';moreBtn.style.cssText='position:fixed;right:8px;top:46%;z-index:6;padding:10px 12px;border:0;border-radius:10px;background:#c9b6ff;font-weight:900;display:none';moreBtn.onclick=()=>{moreBtn.blur();more()};document.body.appendChild(moreBtn);
+addEventListener('keydown',e=>{if(e.repeat||e.target.tagName==='INPUT'||$('start').style.display!=='none')return;const k=e.key.toLowerCase(),m={z:'wave',x:'dance',y:'laugh',u:'sit'}[k];if(m)doEmote(m);if(k==='i')more()});
+const info2=document.createElement('div');$('stats').appendChild(info2);
+function extraTick(dt){
+ moreBtn.style.display=$('start').style.display==='none'?'block':'none';
+ hunger=Math.max(0,hunger-dt*.15);if(!hunger)stamina=Math.min(stamina,5);
+ if(emote&&((emoteT-=dt)<=0&&emote!=='sit'||moveVelocity.length()>1)){emote='';pose(player,'')}
+ if(emote)pose(player,emote);
+ remotePlayers.forEach(r=>{if(r.e){pose(r.mesh,r.e);r.posed=true}else if(r.posed){r.posed=false;pose(r.mesh,'')}});
+ gems.forEach((g,i)=>{if(!g.visible)return;g.rotation.y+=dt*2;const d=Math.hypot(player.position.x-g.position.x,player.position.z-g.position.z);
+  if(d<2){claim(i);if(netReady)netSocket.emit('secret',{i})}else if(d<12&&!g.hinted){g.hinted=true;toast('✨ Kahitari chamaktay javal...')}});
+ if(netReady&&!wasOnline)netSocket.emit('secretSync');wasOnline=netReady;
+ // same event for everyone, every 3 minutes
+ const now=Math.floor(Date.now()/180000);if(slot<0)slot=now;if(now!==slot){slot=now;const k=['attend','offer','dance'][now%3];ev={k,end:Date.now()+60000};sfx('start');toast({attend:'📢 Surprise attendance! 60s madhe FE Building gatha',offer:'📢 Canteen offer! 60s half price',dance:'📢 Dance challenge! X daabun nacha'}[k])}
+ if(ev){if(ev.k==='attend'&&Math.abs(player.position.x-L.fe[0])<8&&Math.abs(player.position.z-L.fe[1])<10){ev=null;attendance=Math.min(100,attendance+5);pay(60,'🙋 Present!')}
+  else if(ev.k==='dance'&&emote==='dance'){const crew=[...remotePlayers.values()].some(r=>r.e==='dance');ev=null;pay(crew?80:40,crew?'🕺 Group dance!':'🕺 Kadak dance!')}else if(Date.now()>ev.end)ev=null}
+ // night mystery
+ if(phase()[0]==='Night'&&ghostDay!==day&&Math.hypot(player.position.x-X(500),player.position.z-Zp(490))<6){ghostDay=day;sfx('warn');pay(80,'👻 School Block madhe paul vajle... himmat dakhavlis!')}
+ if((achT-=dt)<=0){achT=.5;for(const[n,ok]of ACH)if(!extra.ach.includes(n)&&ok()){extra.ach.push(n);keep();pay(40,'🏅 '+n)}
+  info2.textContent='🍔 '+Math.round(hunger)+' · 🏷️ '+title()+' · 💎 '+extra.found.length+'/5'}
+}
+$('play').onclick=enterGame;addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});hasLoadedSave=loadGame();renderTasks();updateHUD();
 </script>
 <script>
 window.addEventListener('error', function(e){
@@ -761,5 +858,6 @@ window.addEventListener('unhandledrejection', function(e){
  #audioPanel{top:170px!important;bottom:auto!important;right:6px!important;width:170px!important}
  #sbar{bottom:190px!important;left:8px!important;transform:none!important}
 }
+@media(max-width:700px){#missionBtn{top:27%!important;font-size:11px}}
 </style>
 </body></html>

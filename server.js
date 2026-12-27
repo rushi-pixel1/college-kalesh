@@ -30,7 +30,7 @@ function roomPassword(password) { const salt=crypto.randomBytes(16); return {sal
 function roomPasswordMatches(password, record) { try { const got=passwordHash(password,Buffer.from(record.salt,'hex')); return crypto.timingSafeEqual(got,record.hash); } catch (_) { return false; } }
 const roomCode = () => Math.random().toString(36).slice(2,8).toUpperCase();
 function cleanName(v) { return String(v || 'Player').replace(/[<>]/g,'').trim().slice(0,16) || 'Player'; }
-function publicState(s) { return {id:s.id,name:s.name,x:s.x,y:s.y,z:s.z,rot:s.rot,v:s.v||''}; }
+function publicState(s) { return {id:s.id,name:s.name,x:s.x,y:s.y,z:s.z,rot:s.rot,v:s.v||'',lift:s.lift||'',e:s.e||'',h:s.h||''}; }
 function leave(socket) {
   const room = socket.data.room;
   if (!room) return;
@@ -87,6 +87,10 @@ io.on('connection', socket => {
     p.y = Math.max(0,Math.min(8,Number(data.y)||0));
     p.z = Math.max(-64,Math.min(207,Number(data.z)||0));
     p.v = ['Sports Car','Sedan Car','Bike','Monster Truck','Cycle'].includes(data.v) ? data.v : '';
+    p.e = ['wave','dance','laugh','sit'].includes(data.e) ? data.e : '';
+    p.h = ['cap','top','glasses','crown'].includes(data.h) ? data.h : '';
+    const room = rooms.get(socket.data.room), host = room && room.players.get(data.lift);
+    p.lift = host && data.lift !== socket.id && host.v && !host.lift && ![...room.players].some(([id,o]) => id !== socket.id && o.lift === data.lift) ? data.lift : '';
     p.rot = Number.isFinite(Number(data.rot)) ? Number(data.rot) : 0;
     socket.to(code).emit('playerMoved',publicState(p));
   });
@@ -106,6 +110,34 @@ io.on('connection', socket => {
     else return;
     socket.data.lastSocial = now;
   });
+  // shared mission: starts only when a player asks for it
+  const roomNow = () => rooms.get(socket.data.room);
+  const team = st => ({done:st.mission.done.size, names:[...st.players.keys()].map(id => io.sockets.sockets.get(id)?.data.name || 'Player')});
+  const finish = (code, st) => {
+    if (!st.mission || rooms.get(code) !== st) return;
+    clearTimeout(st.mission.timer); io.to(code).emit('missionResult', team(st)); st.mission = null;
+  };
+  socket.on('startMission', () => {
+    const code = socket.data.room, st = roomNow(); if (!st || st.mission) return;
+    st.mission = {done:new Set(), end:Date.now()+600000, timer:setTimeout(() => finish(code, st), 600000)};
+    io.to(code).emit('missionStart', {seconds:600, by:socket.data.name, done:[]});
+  });
+  socket.on('missionSync', () => { const st = roomNow(); if (st?.mission) socket.emit('missionStart', {seconds:Math.ceil((st.mission.end-Date.now())/1000), by:'Room', done:[...st.mission.done]}); });
+  socket.on('endMission', () => { const st = roomNow(); if (st) finish(socket.data.room, st); });
+  socket.on('teamDone', data => {
+    const st = roomNow(), id = String(data?.id || '').slice(0,40);
+    if (!st?.mission || !/^[a-zA-Z0-9_-]+$/.test(id) || st.mission.done.has(id) || st.mission.done.size >= 15) return;
+    st.mission.done.add(id);
+    socket.to(socket.data.room).emit('teamProgress', {id, by:socket.data.name});
+    if (st.mission.done.size === 15) finish(socket.data.room, st);
+  });
+  socket.on('secret', data => {
+    const code = socket.data.room, st = code && rooms.get(code), i = data?.i;
+    if (!st || ![0,1,2,3,4].includes(i)) return;
+    st.found = st.found || new Set(); if (st.found.has(i)) return;
+    st.found.add(i); socket.to(code).emit('secret', {i, by:socket.data.name});
+  });
+  socket.on('secretSync', () => { const st = rooms.get(socket.data.room); for (const i of st?.found || []) socket.emit('secret', {i, by:'Room'}); });
   socket.on('missionComplete', data => {
     const code = socket.data.room, state = code && rooms.get(code);
     const id = String(data && data.id || '').slice(0,40);
